@@ -1,3 +1,4 @@
+import os
 import XCTest
 @testable import MacParakeetCore
 
@@ -2451,4 +2452,100 @@ final class LLMServiceTests: XCTestCase {
             return event.props ?? [:]
         }
     }
+}
+// MARK: - LLM mock
+
+final class MockTransformLLMService: LLMServiceProtocol, @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock<Int>(initialState: 0)
+    private let requestLock = OSAllocatedUnfairLock<TransformRequestCapture?>(initialState: nil)
+    var streamTokens: [String] = ["polished"]
+    var streamError: Error?
+
+    var callCount: Int {
+        lock.withLock { $0 }
+    }
+
+    var capturedInferenceSettings: PromptInferenceSettings? {
+        requestLock.withLock { $0?.inferenceSettings }
+    }
+
+    var capturedModelOverride: String? {
+        requestLock.withLock { $0?.modelOverride }
+    }
+
+    func generatePromptResult(transcript: String, systemPrompt: String?) async throws -> String { "" }
+    func chat(
+        question: String, transcript: String, userNotes: String?, history: [ChatMessage], source: TelemetryChatSource,
+        conversationID: UUID
+    ) async throws -> String { "" }
+    func transform(text: String, prompt: String) async throws -> String { "" }
+    func formatTranscript(
+        transcript: String, promptTemplate: String, source: TelemetryFormatterSource, defaultPromptUsed: Bool
+    ) async throws -> String { "" }
+    func formatTranscriptDetailed(
+        transcript: String, promptTemplate: String, source: TelemetryFormatterSource, defaultPromptUsed: Bool
+    ) async throws -> LLMFormatterResult {
+        LLMFormatterResult(
+            result: LLMResult(output: "", provider: "mock", model: "mock", latencyMs: 0),
+            operationID: "mock",
+            inputChars: transcript.count,
+            outputChars: 0,
+            inputTruncated: false,
+            defaultPromptUsed: defaultPromptUsed,
+            messageCount: 2
+        )
+    }
+    func generatePromptResultStream(transcript: String, systemPrompt: String?) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+    func chatStream(
+        question: String, transcript: String, userNotes: String?, history: [ChatMessage], source: TelemetryChatSource,
+        conversationID: UUID
+    ) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+    func transformStream(text: String, prompt: String) -> AsyncThrowingStream<String, Error> {
+        lock.withLock { $0 += 1 }
+        let tokens = streamTokens
+        let error = streamError
+        return AsyncThrowingStream { continuation in
+            if let error {
+                continuation.finish(throwing: error)
+                return
+            }
+            for token in tokens { continuation.yield(token) }
+            continuation.finish()
+        }
+    }
+    func transformStream(
+        text: String,
+        prompt: String,
+        inferenceSettings: PromptInferenceSettings?,
+        modelOverride: String?
+    ) -> AsyncThrowingStream<String, Error> {
+        requestLock.withLock {
+            $0 = TransformRequestCapture(
+                inferenceSettings: inferenceSettings,
+                modelOverride: modelOverride
+            )
+        }
+        return transformStream(text: text, prompt: prompt)
+    }
+    func generatePromptResultDetailed(transcript: String, systemPrompt: String?) async throws -> LLMResult {
+        LLMResult(output: "", provider: "mock", model: "mock", latencyMs: 0)
+    }
+    func chatDetailed(
+        question: String, transcript: String, userNotes: String?, history: [ChatMessage], source: TelemetryChatSource,
+        conversationID: UUID
+    ) async throws -> LLMResult {
+        LLMResult(output: "", provider: "mock", model: "mock", latencyMs: 0)
+    }
+    func transformDetailed(text: String, prompt: String) async throws -> LLMResult {
+        LLMResult(output: "", provider: "mock", model: "mock", latencyMs: 0)
+    }
+}
+
+private struct TransformRequestCapture: Sendable {
+    let inferenceSettings: PromptInferenceSettings?
+    let modelOverride: String?
 }
