@@ -110,7 +110,9 @@ final class AppEnvironmentConfigurer {
             if onboardingDone {
                 await env.entitlementsService.bootstrapTrialIfNeeded()
             }
-            await env.entitlementsService.refreshValidationIfNeeded()
+            if AppFeatures.licenseNetworkEnabled {
+                await env.entitlementsService.refreshValidationIfNeeded()
+            }
         }
 
         // Apple Intelligence is cleanup-only; retire routes saved before that

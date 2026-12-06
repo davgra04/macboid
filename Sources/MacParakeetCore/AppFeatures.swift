@@ -233,6 +233,11 @@ public enum AppFeatures {
     /// so this fork cannot be replaced by an upstream MacParakeet DMG.
     public static let sparkleUpdatesEnabled: Bool = false
 
+    /// LemonSqueezy license activation and validation. When `false`, the app
+    /// and CLI install a no-op license client and skip refresh. Entitlement
+    /// checks stay unlocked. The live client remains compiled.
+    public static let licenseNetworkEnabled: Bool = false
+
     /// Telemetry and crash-report transport to macparakeet.com. When `false`,
     /// the GUI and CLI install `NoOpTelemetryService` and never flush a
     /// network queue. Local `Telemetry.send` call sites stay compiled.

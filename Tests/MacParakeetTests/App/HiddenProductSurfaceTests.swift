@@ -18,6 +18,7 @@ final class HiddenProductSurfaceTests: XCTestCase {
         XCTAssertFalse(AppFeatures.aiFeaturesEnabled)
         XCTAssertFalse(AppFeatures.askWorkspaceEnabled)
         XCTAssertFalse(AppFeatures.shareLinksEnabled)
+        XCTAssertFalse(AppFeatures.licenseNetworkEnabled)
     }
 
     func testSidebarShowsDictationLoopOnly() {

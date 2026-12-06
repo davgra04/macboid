@@ -282,7 +282,7 @@ final class AppEnvironment {
         entitlementsService = EntitlementsService(
             config: licensingConfig,
             store: keychain,
-            api: LemonSqueezyLicenseAPI()
+            api: AppFeatures.licenseNetworkEnabled ? LemonSqueezyLicenseAPI() : NoOpLicenseAPI()
         )
 
         let processingModeClosure: @Sendable () -> Dictation.ProcessingMode = { [runtimePreferences] in

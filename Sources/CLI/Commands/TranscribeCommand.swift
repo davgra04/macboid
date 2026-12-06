@@ -639,7 +639,9 @@ struct TranscribeCommand: AsyncParsableCommand, CLITelemetryMetadataProviding {
 
             if let entitlementsService {
                 await entitlementsService.bootstrapTrialIfNeeded()
-                await entitlementsService.refreshValidationIfNeeded()
+                if AppFeatures.licenseNetworkEnabled {
+                    await entitlementsService.refreshValidationIfNeeded()
+                }
             }
 
             let diarizationService = Self.makeDiarizationService(for: resolvedSpeakerDetection)
@@ -1110,7 +1112,8 @@ struct TranscribeCommand: AsyncParsableCommand, CLITelemetryMetadataProviding {
         let config = LicensingConfig(checkoutURL: checkoutURL, expectedVariantID: expectedVariantID)
         let serviceName = Bundle.main.bundleIdentifier ?? "com.macparakeet"
         let store = KeychainKeyValueStore(service: serviceName)
-        return EntitlementsService(config: config, store: store, api: LemonSqueezyLicenseAPI())
+        let api: LicenseAPI = AppFeatures.licenseNetworkEnabled ? LemonSqueezyLicenseAPI() : NoOpLicenseAPI()
+        return EntitlementsService(config: config, store: store, api: api)
     }
 
     /// After a single transcription has been printed to stdout, point the user

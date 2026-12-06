@@ -8,6 +8,7 @@ final class NetworkSilenceTests: XCTestCase {
     func testPhoneHomeSurfacesAreCompileTimeOff() {
         XCTAssertFalse(AppFeatures.sparkleUpdatesEnabled)
         XCTAssertFalse(AppFeatures.telemetryNetworkEnabled)
+        XCTAssertFalse(AppFeatures.licenseNetworkEnabled)
     }
 
     func testSettingsSearchHidesPhoneHomeDestinations() {

@@ -17,6 +17,26 @@ public struct LicenseValidation: Sendable {
     public let variantID: Int?
 }
 
+/// License client that never leaves the device. Used when
+/// `AppFeatures.licenseNetworkEnabled` is false.
+public struct NoOpLicenseAPI: LicenseAPI {
+    public init() {}
+
+    public func activate(licenseKey: String, instanceName: String) async throws -> LicenseActivation {
+        _ = (licenseKey, instanceName)
+        throw EntitlementsError.configuration("License activation is disabled in this build.")
+    }
+
+    public func validate(licenseKey: String, instanceID: String?) async throws -> LicenseValidation {
+        _ = (licenseKey, instanceID)
+        return LicenseValidation(valid: true, variantID: nil)
+    }
+
+    public func deactivate(licenseKey: String, instanceID: String) async throws {
+        _ = (licenseKey, instanceID)
+    }
+}
+
 public final class LemonSqueezyLicenseAPI: LicenseAPI {
     private let baseURL: URL
     private let session: URLSession

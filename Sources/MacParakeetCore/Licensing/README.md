@@ -49,12 +49,14 @@ and `assertCanTranscribe(now:)` does not throw in current free/GPL builds.
 There is no `isLicensed` API. Preserve those semantics unless an explicit
 product decision and governing ADR/spec change authorize a different model.
 
-**Dormant gating does not mean no licensing I/O.** App setup calls
-`refreshValidationIfNeeded()`, and CLI transcription does so when
-`--enforce-entitlements` is requested. A retained license key and instance ID
-can trigger a LemonSqueezy validation request when its cached validation is
-at least a day old. No stored activation means no validation request; the
-result never locks the current free build.
+**Dormant gating does not mean no licensing I/O when the network flag is on.**
+`AppFeatures.licenseNetworkEnabled` is `false` in this fork. App setup and
+CLI `--enforce-entitlements` then install `NoOpLicenseAPI` and skip
+`refreshValidationIfNeeded()`, so a retained license key does not contact
+LemonSqueezy. Turning the flag on restores the old path: a retained license
+key and instance ID can trigger a validation request when its cached
+validation is at least a day old. The result never locks the current free
+build.
 
 **Keychain access is not free on first call.** The first read after
 launch can take tens of milliseconds. Cache results in callers if
