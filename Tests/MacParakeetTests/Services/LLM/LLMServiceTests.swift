@@ -2549,3 +2549,18 @@ private struct TransformRequestCapture: Sendable {
     let inferenceSettings: PromptInferenceSettings?
     let modelOverride: String?
 }
+
+final class LLMRouteSynchronizationFault: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    private let failingCalls: Set<Int>
+    init(failingCalls: Set<Int>) { self.failingCalls = failingCalls }
+    var callCount: Int { lock.withLock { count } }
+    func synchronize(_ domain: String) -> Bool {
+        let fail = lock.withLock {
+            count += 1
+            return failingCalls.contains(count)
+        }
+        return fail ? false : CFPreferencesAppSynchronize(domain as CFString)
+    }
+}
