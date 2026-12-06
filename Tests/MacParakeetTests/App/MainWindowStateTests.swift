@@ -57,31 +57,15 @@ final class MainWindowStateTests: XCTestCase {
         XCTAssertEqual(state.selectedItem, .dictations)
     }
 
-    func testNavigateToAskSelectsWorkspaceWhenEnabled() {
-        let state = MainWindowState(askWorkspaceAvailable: true)
+    func testNavigateToAskLandsOnDictations() {
+        let state = MainWindowState()
+        state.selectedItem = .settings
         state.navigateToAsk()
-        XCTAssertEqual(state.selectedItem, .ask)
-    }
-
-    func testDisabledAskNavigationFallsBackToDictations() {
-        let state = MainWindowState(askWorkspaceAvailable: false)
-        state.navigateToAsk()
-        XCTAssertEqual(state.selectedItem, .dictations)
-
-        state.navigate(to: .ask)
-        XCTAssertEqual(state.selectedItem, .dictations)
-
-        state.selectedItem = .ask
         XCTAssertEqual(state.selectedItem, .dictations)
     }
 
-    func testPrimarySidebarOrderRespectsFeatureFlags() {
-        var expected: [SidebarItem] = []
-        if AppFeatures.isAskWorkspaceAvailable() { expected.append(.ask) }
-        expected.append(.dictations)
-        if AppFeatures.isShareLinksAvailable() { expected.append(.sharedPages) }
-        XCTAssertEqual(SidebarItem.primaryItems, expected)
-        XCTAssertEqual(SidebarItem.primaryItems.contains(.ask), AppFeatures.isAskWorkspaceAvailable())
+    func testPrimarySidebarOrderIsDictationLoop() {
+        XCTAssertEqual(SidebarItem.primaryItems, [.dictations])
     }
 
     func testPromptsAreManagedInContextRatherThanFromTheSidebar() {

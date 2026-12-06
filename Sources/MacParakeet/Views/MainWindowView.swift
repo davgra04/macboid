@@ -4,8 +4,6 @@ import MacParakeetCore
 import MacParakeetViewModels
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case ask = "Ask"
-    case sharedPages = "Shared pages"
     case dictations = "Dictations"
     case vocabulary = "Vocabulary"
     case settings = "Settings"
@@ -14,8 +12,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .ask: return "text.bubble"
-        case .sharedPages: return "link"
         case .dictations: return "clock.arrow.circlepath"
         case .vocabulary: return "book.fill"
         case .settings: return "gearshape"
@@ -23,20 +19,12 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     }
 
     var isAvailable: Bool {
-        switch self {
-        case .ask: return AppFeatures.isAskWorkspaceAvailable()
-        case .sharedPages: return AppFeatures.isShareLinksAvailable()
-        case .dictations, .vocabulary, .settings: return true
-        }
+        true
     }
 
     /// Primary features — the core things users do.
     static var primaryItems: [SidebarItem] {
-        var items: [SidebarItem] = []
-        if AppFeatures.isAskWorkspaceAvailable() { items.append(.ask) }
-        items.append(.dictations)
-        if AppFeatures.isShareLinksAvailable() { items.append(.sharedPages) }
-        return items
+        [.dictations]
     }
 
     /// Configuration and support items.
@@ -49,7 +37,6 @@ struct MainWindowView: View {
     @Bindable var state: MainWindowState
     @State private var showGlobalCancelConfirmation = false
     @State private var showingPromptLibrary = false
-    @State private var askHandoffError: String?
 
     let transcriptionViewModel: TranscriptionViewModel
     let historyViewModel: DictationHistoryViewModel
@@ -71,7 +58,6 @@ struct MainWindowView: View {
     let shareManagementViewModel: ShareManagementViewModel?
     let updater: SPUUpdater?
     let onRecordMeeting: () -> Void
-    let onOpenAskSource: (UUID) -> Void
     let onPauseToggleMeeting: (() -> Void)?
     /// Routed to `AppHotkeyCoordinator.suspend` / `resume` while a hotkey
     /// recorder is active. Passed through to `SettingsView`.
@@ -103,20 +89,8 @@ struct MainWindowView: View {
             } detail: {
                 Group {
                     switch state.selectedItem {
-                    case .ask:
-                        if AppFeatures.isAskWorkspaceAvailable() {
-                            AskWorkspaceView(
-                                model: askWorkspaceViewModel,
-                                onOpenAISettings: { state.navigateToSettings(tab: .ai) },
-                                onOpenSource: onOpenAskSource
-                            )
-                        }
                     case .dictations:
                         DictationHistoryView(viewModel: historyViewModel)
-                    case .sharedPages:
-                        if let sharing = shareManagementViewModel {
-                            SharedSharesView(model: sharing) { state.selectedItem = .dictations }
-                        }
                     case .vocabulary:
                         VocabularyView(
                             settingsViewModel: settingsViewModel,
@@ -170,17 +144,6 @@ struct MainWindowView: View {
                 ShareTranscriptSheet(draft: draft, management: sharing)
                     .onDisappear { Task { await sharing.refresh() } }
             }
-        }
-        .alert(
-            "Could not open Ask",
-            isPresented: Binding(
-                get: { askHandoffError != nil },
-                set: { if !$0 { askHandoffError = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { askHandoffError = nil }
-        } message: {
-            Text(askHandoffError ?? "")
         }
         .alert("Cancel All Transcriptions?", isPresented: $showGlobalCancelConfirmation) {
             Button("Cancel All", role: .destructive) {

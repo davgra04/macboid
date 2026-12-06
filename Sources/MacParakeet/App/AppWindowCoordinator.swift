@@ -68,7 +68,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
     private let shareManagementViewModel: ShareManagementViewModel?
     private let updaterController: SPUStandardUpdaterController?
     private let onRecordMeeting: () -> Void
-    private let onOpenAskSource: (UUID) -> Void
     private let onPauseToggleMeeting: (() -> Void)?
     private let onHotkeyRecordingStateChanged: (Bool) -> Void
     private let onQuit: () -> Void
@@ -99,7 +98,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         shareManagementViewModel: ShareManagementViewModel? = nil,
         updaterController: SPUStandardUpdaterController?,
         onRecordMeeting: @escaping () -> Void,
-        onOpenAskSource: @escaping (UUID) -> Void,
         onPauseToggleMeeting: (() -> Void)? = nil,
         onHotkeyRecordingStateChanged: @escaping (Bool) -> Void,
         onQuit: @escaping () -> Void,
@@ -126,7 +124,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         self.shareManagementViewModel = shareManagementViewModel
         self.updaterController = updaterController
         self.onRecordMeeting = onRecordMeeting
-        self.onOpenAskSource = onOpenAskSource
         self.onPauseToggleMeeting = onPauseToggleMeeting
         self.onHotkeyRecordingStateChanged = onHotkeyRecordingStateChanged
         self.onQuit = onQuit
@@ -240,7 +237,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
             shareManagementViewModel: shareManagementViewModel,
             updater: updaterController?.updater,
             onRecordMeeting: onRecordMeeting,
-            onOpenAskSource: onOpenAskSource,
             onPauseToggleMeeting: onPauseToggleMeeting,
             onHotkeyRecordingStateChanged: onHotkeyRecordingStateChanged
         )

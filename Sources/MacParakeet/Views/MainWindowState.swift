@@ -5,15 +5,12 @@ import MacParakeetViewModels
 @MainActor
 @Observable
 final class MainWindowState {
-    private let askWorkspaceAvailable: Bool
     private var navigationRevision: UInt64 = 0
     private var latestTranscriptionOpen: UUID?
 
     var selectedItem: SidebarItem = .dictations {
         didSet {
-            if selectedItem == .ask, !askWorkspaceAvailable {
-                selectedItem = Self.fallbackItem(for: .ask)
-            } else if selectedItem != .ask, !selectedItem.isAvailable {
+            if !selectedItem.isAvailable {
                 selectedItem = Self.fallbackItem(for: selectedItem)
             }
             if selectedItem != oldValue {
@@ -26,10 +23,6 @@ final class MainWindowState {
     var requestedSettingsAnchor: String?
     var requestedSettingsTabRevision = 0
     var showingProgressDetail = false
-
-    init(askWorkspaceAvailable: Bool = AppFeatures.isAskWorkspaceAvailable()) {
-        self.askWorkspaceAvailable = askWorkspaceAvailable
-    }
 
     private static func fallbackItem(for item: SidebarItem) -> SidebarItem {
         .dictations
@@ -48,8 +41,9 @@ final class MainWindowState {
         selectedItem = item
     }
 
+    /// Ask workspace is deleted in this fork; leftover callers land on Dictations.
     func navigateToAsk() {
-        selectedItem = .ask
+        selectedItem = .dictations
     }
 
     /// Capture the user's intent before scheduling the load. Library and

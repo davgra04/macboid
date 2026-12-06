@@ -16,11 +16,14 @@ final class HiddenProductSurfaceTests: XCTestCase {
         XCTAssertFalse(AppFeatures.fileTranscriptionEnabled)
         XCTAssertFalse(AppFeatures.libraryEnabled)
         XCTAssertFalse(AppFeatures.aiFeaturesEnabled)
+        XCTAssertFalse(AppFeatures.askWorkspaceEnabled)
+        XCTAssertFalse(AppFeatures.shareLinksEnabled)
     }
 
     func testSidebarShowsDictationLoopOnly() {
         XCTAssertEqual(SidebarItem.primaryItems, [.dictations])
         XCTAssertEqual(SidebarItem.configItems, [.vocabulary, .settings])
+        XCTAssertEqual(SidebarItem.allCases, [.dictations, .vocabulary, .settings])
         XCTAssertTrue(SidebarItem.dictations.isAvailable)
         XCTAssertTrue(SidebarItem.vocabulary.isAvailable)
         XCTAssertTrue(SidebarItem.settings.isAvailable)
@@ -29,12 +32,5 @@ final class HiddenProductSurfaceTests: XCTestCase {
     func testSettingsCatalogHidesUnusedTabsAndWorkflows() {
         XCTAssertEqual(SettingsTab.visibleCases, [.capture, .engine, .system])
         XCTAssertEqual(SettingsCaptureWorkflow.visibleCases, [.dictation])
-    }
-
-    func testHiddenSidebarNavigationFallsBack() {
-        let state = MainWindowState()
-
-        state.navigate(to: .sharedPages)
-        XCTAssertEqual(state.selectedItem, .dictations)
     }
 }

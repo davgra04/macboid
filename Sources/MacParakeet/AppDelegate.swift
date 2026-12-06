@@ -251,18 +251,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onRecordMeeting: { [weak self] in
             self?.toggleMeetingRecording(originatesFromWindow: true)
         },
-        onOpenAskSource: { [weak self] id in
-            guard let self, let repository = self.appEnvironment?.transcriptionRepo else { return }
-            Task { @MainActor [weak self] in
-                let transcription = try? await Task.detached(priority: .userInitiated) {
-                    try repository.fetch(id: id)
-                }.value
-                guard let self, self.mainWindowState.selectedItem == .ask,
-                      let transcription else { return }
-                self.transcriptionViewModel.currentTranscription = transcription
-                self.mainWindowState.navigateToTranscription(from: .ask)
-            }
-        },
         onPauseToggleMeeting: { [weak self] in
             self?.meetingRecordingFlowCoordinator?.togglePause()
         },

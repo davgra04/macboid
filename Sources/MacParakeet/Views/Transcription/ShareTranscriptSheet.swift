@@ -237,3 +237,121 @@ private struct ShareBundlePreview: View {
         String(format: "%02d:%02d.%03d", milliseconds / 60000, (milliseconds / 1000) % 60, milliseconds % 1000)
     }
 }
+
+struct ShareRecoveryView: View {
+    @Bindable var model: ShareManagementViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var proof = ""
+    @State private var importedCode = ""
+    @State private var confirmRemoval = false
+    @State private var confirmFresh = false
+    @State private var confirmImport = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    Text("Sharing recovery").font(DesignSystem.Typography.pageTitle)
+                    Spacer()
+                    Button("Done") { dismiss() }.parakeetAction(.secondary).disabled(model.isBusy)
+                }
+                Text(SharePresentationCopy.recovery).foregroundStyle(.secondary)
+                if let code = model.recoveryCode {
+                    Text("Save your recovery code").font(.headline)
+                    Text(code).font(.system(.body, design: .monospaced)).textSelection(.enabled)
+                    HStack {
+                        Button("Copy recovery code") {
+                            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(code, forType: .string)
+                        }.parakeetAction(.secondary)
+                        Button("I saved it") { Task { await model.acknowledgeRecoverySaved() } }.parakeetAction(
+                            .primary
+                        ).disabled(model.isBusy)
+                    }
+                } else {
+                    Button("Set up a recovery code") { Task { await model.setUpRecovery() } }.parakeetAction(.primary)
+                        .disabled(model.isBusy)
+                    Text("Already have a saved code? Keep it. To replace or remove it, enter that code below.").font(
+                        .caption
+                    ).foregroundStyle(.secondary)
+                }
+                Divider()
+                DisclosureGroup("Replace or remove my current code") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SecureField("Current recovery code", text: $proof)
+                        HStack {
+                            Button("Replace code") {
+                                Task {
+                                    await model.replaceRecovery(proof: proof)
+                                    if model.errorMessage == nil { proof = "" }
+                                }
+                            }.parakeetAction(.secondary)
+                            Button("Remove recovery…", role: .destructive) { confirmRemoval = true }.parakeetAction(
+                                .destructive)
+                        }.disabled(model.isBusy || proof.isEmpty)
+                    }.padding(.top, 10)
+                }
+                DisclosureGroup("Restore management from a recovery code") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(
+                            "Restoring invalidates the previous installation’s management credential and the imported code. Earlier links become management-only. If this Mac manages a different owner, all its links must be stopped and deletion completed first."
+                        )
+                        .font(.callout).foregroundStyle(.secondary)
+                        SecureField("Recovery code to restore", text: $importedCode)
+                        Button("Restore management…") { confirmImport = true }.parakeetAction(.secondary).disabled(
+                            model.isBusy || importedCode.isEmpty)
+                    }.padding(.top, 10)
+                }
+                DisclosureGroup("I lost my configured recovery code") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(
+                            "You can keep managing links from this Mac. Recovery cannot be reset without its code. Stop all outstanding links and wait for deletion; then you can start with a new anonymous owner."
+                        )
+                        .font(.callout).foregroundStyle(.secondary)
+                        Button("Start fresh after all links are deleted…") { confirmFresh = true }.parakeetAction(
+                            .secondary
+                        ).disabled(model.isBusy)
+                    }.padding(.top, 10)
+                }
+                if let message = model.recoveryMessage { Text(message).font(.callout) }
+                if let error = model.errorMessage { Text(error).foregroundStyle(DesignSystem.Colors.errorRed) }
+                HStack {
+                    if model.isBusy { ProgressView().controlSize(.small) }
+                    Button("Reconcile pending confirmation") { Task { await model.refresh() } }.parakeetAction(
+                        .secondary
+                    ).disabled(model.isBusy)
+                }
+            }
+            .padding(24)
+        }
+        .frame(width: 600, height: 640)
+        .interactiveDismissDisabled(model.isBusy)
+        .task { await model.refresh() }
+        .confirmationDialog("Remove recovery?", isPresented: $confirmRemoval) {
+            Button("Remove recovery", role: .destructive) {
+                Task {
+                    await model.removeRecovery(proof: proof); if model.errorMessage == nil { proof = "" }
+                }
+            }
+        } message: {
+            Text("If this Mac loses its sharing credentials, you will no longer be able to stop existing links early.")
+        }
+        .confirmationDialog("Restore management on this Mac?", isPresented: $confirmImport) {
+            Button("Restore management") {
+                Task {
+                    await model.importRecovery(code: importedCode); if model.errorMessage == nil { importedCode = "" }
+                }
+            }
+        } message: {
+            Text(
+                "The imported code and previous installation’s management credential will stop working. Existing local authority is preserved if recovery fails."
+            )
+        }
+        .confirmationDialog("Start a new anonymous owner?", isPresented: $confirmFresh) {
+            Button("Check and start fresh", role: .destructive) { Task { await model.startFreshOwner() } }
+        } message: {
+            Text(
+                "This checks the service before discarding the old credential. It refuses until every old link is terminal and encrypted-copy deletion is complete."
+            )
+        }
+    }
+}
