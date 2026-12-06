@@ -61,12 +61,9 @@ This is planned work, including for Cohere; it does not change current text-alig
 ### Current design references
 
 - [UI Patterns](04-ui-patterns.md) is the active product UI contract.
-- [`docs/brand-identity.md`](../docs/brand-identity.md) is the active runtime
-  brand identity reference: canonical parakeet mark, app accent color, sizing,
-  and usage rules.
-- [`brand-assets/README.md`](../brand-assets/README.md) is the active
-  promotional/editorial asset library: recolorable vector mark, Pop palette,
-  composition templates, and regenerated PNG exports.
+- The fork's bird master is
+  [`brand-assets/marks/macboid-bird-silhouette.png`](../brand-assets/marks/macboid-bird-silhouette.png).
+  The old promotional brand library and marketing site are not in this checkout.
 - [`docs/design-overhaul.md`](../docs/design-overhaul.md) is historical design
   context only; do not treat it as the current source of truth when it conflicts
   with the active brand docs or this spec.

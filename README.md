@@ -29,30 +29,6 @@
   <img src="https://img.shields.io/badge/Apple%20Silicon-only-333333.svg" alt="Apple Silicon only">
 </p>
 
-<p align="center">
-  <img src="Assets/screenshots/transcribe.png?v=4" width="720" alt="MacParakeet — Transcribe tab with YouTube, file drop, and Record Meeting tile">
-</p>
-
-<p align="center">
-  <img src="Assets/screenshots/library.png?v=4" width="720" alt="MacParakeet — Transcription library with thumbnails">
-</p>
-
-<p align="center">
-  <img src="Assets/screenshots/youtube-transcript.png?v=1" width="720" alt="MacParakeet — YouTube transcript with synced video playback and timestamped transcript, summary, and chat tabs">
-</p>
-
-<p align="center">
-  <img src="Assets/screenshots/dictations.png?v=4" width="720" alt="MacParakeet — Dictation Stats with streak heatmap and top apps">
-</p>
-
-<p align="center">
-  <img src="Assets/screenshots/meeting-recording.png?v=4" width="720" alt="MacParakeet — Live meeting recording with floating pill and Notes/Transcript/Ask panel">
-</p>
-
-<p align="center">
-  <img src="Assets/screenshots/meeting-ask.png?v=4" width="720" alt="MacParakeet — Ask tab summarizing a live meeting with quick-prompt starters">
-</p>
-
 ---
 
 MacParakeet combines system-wide dictation, file/media transcription, and meeting recording in one local-first app, with optional selected-text Transforms and agent automation through `macparakeet-cli`. Parakeet v3 is the standard-path local speech engine; locale-aware first-run setup selects WhisperKit instead when the Mac has no preferred English language and prefers Korean, Japanese, Chinese, or Cantonese. Parakeet v2/Unified, Nemotron Beta, Cohere Transcribe, and WhisperKit remain selectable local choices for different language, latency, timestamp, and accuracy needs. Version 0.8.10 is the current stable DMG and bundles CLI 5.1.0. It includes speaker-count selection, transcript find and replace, additional dictation shortcuts, and meeting-capture recovery improvements; see the [0.8.10 release notes](docs/releases/0.8.10/github.md). This source revision adds opt-in Beta meeting recording reminders for the next app release. All speech recognition happens on your Mac; networked AI features are separate and opt-in.
