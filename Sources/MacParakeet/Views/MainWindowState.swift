@@ -33,7 +33,7 @@ final class MainWindowState {
 
     private static func fallbackItem(for item: SidebarItem) -> SidebarItem {
         switch item {
-        case .transforms, .feedback:
+        case .transforms:
             return .settings
         default:
             return .dictations

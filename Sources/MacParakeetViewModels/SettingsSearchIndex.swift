@@ -144,9 +144,6 @@ public enum SettingsSearchIndex {
         if !AppFeatures.meetingActivityDetectionEnabled {
             result = result.filter { $0.id != "meeting.activityDetection" }
         }
-        if !AppFeatures.discoverEnabled {
-            result.removeAll { $0.id == "system.appearance.discover" }
-        }
         if !AppFeatures.sparkleUpdatesEnabled {
             result.removeAll { $0.cardAnchor == "system.updates" }
         }
@@ -911,14 +908,6 @@ public enum SettingsSearchIndex {
             title: "Theme",
             subtitle: "in Appearance",
             keywords: ["dark mode", "light mode", "match system", "color scheme", "appearance"],
-            cardAnchor: "system.appearance"
-        ),
-        SettingsSearchEntry(
-            id: "system.appearance.discover",
-            tab: .system,
-            title: "Show Discover in the sidebar",
-            subtitle: "in Appearance",
-            keywords: ["discover", "sidebar", "hide discover", "feed"],
             cardAnchor: "system.appearance"
         ),
         SettingsSearchEntry(

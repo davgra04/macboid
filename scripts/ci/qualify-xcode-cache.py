@@ -10,7 +10,7 @@ import uuid
 
 REPO = Path(__file__).resolve().parents[2]
 SOURCE = Path("Sources/MacParakeet/AppDelegate.swift")
-RESOURCE = Path("Sources/MacParakeet/Resources/discover-fallback.json")
+RESOURCE = Path("Sources/MacParakeet/Resources/bundle-probe.json")
 ORIGINAL = '"MacParakeet Failed to Start"'
 
 
@@ -43,7 +43,7 @@ def qualify(root, environment):
         raise RuntimeError("Expected exactly one compiled app string to replace")
     document = json.loads(original_resource)
     if not document.get("items") or not isinstance(document["items"][0].get("title"), str):
-        raise RuntimeError("Expected the existing discover resource title")
+        raise RuntimeError("Expected the existing bundled resource title")
     marker = "MacParakeetCacheProbe-" + uuid.uuid4().hex
     document["items"][0]["title"] = marker
     env = dict(environment, SKIP_BUILD="0", BUILD_SYSTEM="xcodebuild", UNIVERSAL="0",
@@ -57,7 +57,7 @@ def qualify(root, environment):
         app = root / "dist/MacParakeet.app/Contents"
         if marker.encode() not in (app / "MacOS/MacParakeet").read_bytes():
             raise RuntimeError("Packaged app binary lacks the changed source marker")
-        bundled = app / "Resources/MacParakeet_MacParakeet.bundle/Contents/Resources/discover-fallback.json"
+        bundled = app / "Resources/MacParakeet_MacParakeet.bundle/Contents/Resources/bundle-probe.json"
         if json.loads(bundled.read_text())["items"][0]["title"] != marker:
             raise RuntimeError("Packaged JSON lacks the changed resource marker")
     finally:

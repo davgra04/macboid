@@ -496,7 +496,6 @@ public final class UserDefaultsAppRuntimePreferences: AppRuntimePreferencesProto
     public static let defaultVoiceReturnTrigger = VoiceReturnTriggerPhrases.defaultTrigger
     public static let showIdlePillKey = "showIdlePill"
     public static let dictationOverlayPlacementKey = "dictationOverlayPlacement"
-    public static let showDiscoverKey = "showDiscover"
     public static let showMeetingRecordingPillKey = "showMeetingRecordingPill"
     /// Open the main window on the finished meeting when its transcription
     /// completes (default on). Off means completion does not change focus or

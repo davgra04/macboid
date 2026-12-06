@@ -229,15 +229,6 @@ public enum AppFeatures {
             )
     }
 
-    /// Discover feed. When `false`, launch never GETs
-    /// `macparakeet.com/api/discover.json`, the sidebar card is hidden, and
-    /// the Settings toggle is omitted. Service and tests remain intact.
-    public static let discoverEnabled: Bool = false
-
-    /// In-app and CLI feedback POSTs to macparakeet.com. When `false`, the
-    /// sidebar item is hidden and CLI `feedback` refuses to submit.
-    public static let feedbackEnabled: Bool = false
-
     /// Sparkle auto-update. When `false`, the updater is never constructed,
     /// so this fork cannot be replaced by an upstream MacParakeet DMG.
     public static let sparkleUpdatesEnabled: Bool = false

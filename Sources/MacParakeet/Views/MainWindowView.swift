@@ -12,9 +12,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case meetings = "Meetings"
     case transforms = "Transforms"
     case vocabulary = "Vocabulary"
-    case feedback = "Feedback"
     case settings = "Settings"
-    case discover = "Discover"
 
     var id: String { rawValue }
 
@@ -28,9 +26,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .dictations: return "clock.arrow.circlepath"
         case .transforms: return "wand.and.stars"
         case .vocabulary: return "book.fill"
-        case .feedback: return "bubble.left.and.text.bubble.right"
         case .settings: return "gearshape"
-        case .discover: return "sparkles"
         }
     }
 
@@ -43,8 +39,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .dictations, .vocabulary, .settings: return true
         case .meetings: return AppFeatures.meetingRecordingEnabled
         case .transforms: return AppFeatures.transformsEnabled
-        case .feedback: return AppFeatures.feedbackEnabled
-        case .discover: return AppFeatures.discoverEnabled
         }
     }
 
@@ -70,19 +64,11 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     /// Live Ask questions are managed from Meetings.
     static var configItems: [SidebarItem] {
         var items: [SidebarItem] = [.vocabulary, .settings]
-        if AppFeatures.feedbackEnabled {
-            items.insert(.feedback, at: items.count - 1)
-        }
         if AppFeatures.transformsEnabled {
             items.insert(.transforms, at: 0)
         }
         return items
     }
-
-    /// Note: `.discover` is intentionally excluded from the arrays above.
-    /// It renders as a pinned card below the sidebar list via `safeAreaInset`,
-    /// gated on `AppFeatures.discoverEnabled` and the user preference
-    /// `SettingsViewModel.showDiscover`.
 }
 
 struct MainWindowView: View {
@@ -103,8 +89,6 @@ struct MainWindowView: View {
     let customWordsViewModel: CustomWordsViewModel
     let textSnippetsViewModel: TextSnippetsViewModel
     let vocabularyBackupViewModel: VocabularyBackupViewModel
-    let feedbackViewModel: FeedbackViewModel
-    let discoverViewModel: DiscoverViewModel
     let libraryViewModel: TranscriptionLibraryViewModel
     let askWorkspaceViewModel: AskWorkspaceViewModel
     let meetingsWorkspaceViewModel: MeetingsWorkspaceViewModel
@@ -143,15 +127,6 @@ struct MainWindowView: View {
                 }
                 .listStyle(.sidebar)
                 .tint(DesignSystem.Colors.accent)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if AppFeatures.discoverEnabled && settingsViewModel.showDiscover {
-                        DiscoverSidebarCard(
-                            viewModel: discoverViewModel,
-                            isSelected: state.selectedItem == .discover,
-                            onTap: { state.selectedItem = .discover }
-                        )
-                    }
-                }
                 .navigationSplitViewColumnWidth(min: 170, ideal: DesignSystem.Layout.sidebarMinWidth, max: 240)
             } detail: {
                 Group {
@@ -343,8 +318,6 @@ struct MainWindowView: View {
                             textSnippetsViewModel: textSnippetsViewModel,
                             backupViewModel: vocabularyBackupViewModel
                         )
-                    case .feedback:
-                        FeedbackView(viewModel: feedbackViewModel)
                     case .settings:
                         SettingsView(
                             viewModel: settingsViewModel,
@@ -359,11 +332,6 @@ struct MainWindowView: View {
                                 state.consumeRequestedSettingsTab()
                             },
                             onHotkeyRecordingStateChanged: onHotkeyRecordingStateChanged
-                        )
-                    case .discover:
-                        DiscoverView(
-                            viewModel: discoverViewModel,
-                            thoughtsService: DiscoverThoughtsService()
                         )
                     }
                 }

@@ -94,7 +94,7 @@ class XcodeConsumerProbeTests(unittest.TestCase):
         self.assertIn(marker, self.source.read_text())
         app = root / "dist/MacParakeet.app/Contents"
         binary = app / "MacOS/MacParakeet"
-        resource = app / "Resources/MacParakeet_MacParakeet.bundle/Contents/Resources/discover-fallback.json"
+        resource = app / "Resources/MacParakeet_MacParakeet.bundle/Contents/Resources/bundle-probe.json"
         binary.parent.mkdir(parents=True, exist_ok=True)
         resource.parent.mkdir(parents=True, exist_ok=True)
         binary.write_text("stale" if stale == "binary" else marker)

@@ -93,8 +93,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let customWordsViewModel = CustomWordsViewModel()
     private let textSnippetsViewModel = TextSnippetsViewModel()
     private let vocabularyBackupViewModel = VocabularyBackupViewModel()
-    private let feedbackViewModel = FeedbackViewModel()
-    private let discoverViewModel = DiscoverViewModel()
     private let libraryViewModel = TranscriptionLibraryViewModel()
     private let askWorkspaceViewModel = AskWorkspaceViewModel()
     /// One shared app-owned handle for native Split and transcribe: created
@@ -249,8 +247,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         customWordsViewModel: customWordsViewModel,
         textSnippetsViewModel: textSnippetsViewModel,
         vocabularyBackupViewModel: vocabularyBackupViewModel,
-        feedbackViewModel: feedbackViewModel,
-        discoverViewModel: discoverViewModel,
         libraryViewModel: libraryViewModel,
         askWorkspaceViewModel: askWorkspaceViewModel,
         meetingsWorkspaceViewModel: meetingsWorkspaceViewModel,
@@ -392,9 +388,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onShowIdlePillChanged: { [weak self] in
             self?.handleShowIdlePillChange()
         },
-        onShowDiscoverChanged: { [weak self] in
-            self?.setupDiscoverContent()
-        },
         onShowMeetingRecordingPillChanged: { [weak self] in
             self?.handleShowMeetingRecordingPillChange()
         },
@@ -441,7 +434,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarCoordinator.setMenuBarIconVisible(settingsViewModel.showMenuBarIcon)
         settingsObserverCoordinator.startObserving()
         windowCoordinator.applyActivationPolicyFromSettings()
-        setupDiscoverContent()
         #if DEBUG
         showDebugDictationPreviewQAIfRequested()
         DebugMainThreadStall.startIfRequested()
@@ -893,34 +885,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = alert.runModal()
 
         NSApp.terminate(nil)
-    }
-
-    private func setupDiscoverContent() {
-        guard AppFeatures.discoverEnabled else {
-            discoverViewModel.cancelDiscover()
-            if mainWindowState.selectedItem == .discover {
-                mainWindowState.selectedItem = .dictations
-            }
-            return
-        }
-        // Respect the user preference before touching the network. When
-        // Discover is hidden the feed is neither loaded nor fetched, so the
-        // app makes no request to the Discover endpoint at launch.
-        guard settingsViewModel.showDiscover else {
-            discoverViewModel.cancelDiscover()
-            if mainWindowState.selectedItem == .discover {
-                mainWindowState.selectedItem = .transcribe
-            }
-            return
-        }
-        guard let fallbackURL = Bundle.module.url(forResource: "discover-fallback", withExtension: "json"),
-            let data = try? Data(contentsOf: fallbackURL)
-        else { return }
-
-        let service = DiscoverService(fallbackData: data)
-        discoverViewModel.configure(service: service)
-        discoverViewModel.loadCached()
-        discoverViewModel.refreshInBackground()
     }
 
     // MARK: - Disk Image Guard

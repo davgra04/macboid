@@ -822,15 +822,6 @@ swift run macparakeet-cli quick-prompts export --out quick-prompts.json --includ
 swift run macparakeet-cli quick-prompts import quick-prompts.json --mode merge --json
 ```
 
-## Feedback
-
-```bash
-swift run macparakeet-cli feedback "The export feature is great" --category feature
-swift run macparakeet-cli feedback "Found a bug with..." --category bug --email user@example.com
-```
-
-Categories: `bug`, `feature`, `other` (default).
-
 ## Notes
 
 - CLI validates core service behavior (STT, conversion, pipeline, persistence, export, LLM, history management) but does **not** validate GUI-only flows (windowing/menu bar, hotkey overlay, accessibility-driven paste UX, PDF/DOCX export, media playback).

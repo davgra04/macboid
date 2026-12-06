@@ -44,7 +44,7 @@ and native verification limits are recorded in the
 | Vocabulary | Words, snippets, backup/import, processing preview | `vocab words\|snippets\|export\|import\|process` | Import replacement policies can delete rules; preserve explicit authorization. |
 | Shared preferences/models | Settings and model management | Advertised `config` keys; `models` commands | Running GUI may cache settings. Sound master switch is scriptable; start/stop styles and volumes are not. |
 | Calendar | Permission, reminders, auto-start, per-event skip | `calendar` inspection and event annotations | Permissions and live countdown belong to the app; no permission bypass. |
-| Health/support | Settings diagnostics and feedback | `health`, `feedback` | Default health is non-mutating; repair/download and feedback submission are explicit effects. |
+| Health/support | Settings diagnostics | `health` | Default health is non-mutating; repair/download are explicit effects. |
 | Voice Control | Explicit command capture, consent and native/browser actions | Experimental `voice-control replay` diagnostics only | Default-off release flag; replay is not a public live-control API. |
 
 The owners are [CLI command implementations](../Sources/CLI/Commands/),

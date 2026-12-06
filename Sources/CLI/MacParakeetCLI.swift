@@ -38,7 +38,6 @@ struct CLI: AsyncParsableCommand {
             MeetingsCommand.self,
             CalendarCommand.self,
             MeetingVADSimCommand.self,
-            FeedbackCommand.self,
             VoiceControlCommand.self,
         ],
         defaultSubcommand: nil

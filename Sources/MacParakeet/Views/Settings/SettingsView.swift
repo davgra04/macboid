@@ -740,16 +740,6 @@ struct SettingsView: View {
                     .frame(width: 260)
                     .accessibilityHint("Choose whether MacParakeet follows macOS or uses a fixed light or dark appearance.")
                 }
-
-                if AppFeatures.discoverEnabled {
-                    Divider()
-
-                    settingsToggleRow(
-                        title: "Show Discover in the sidebar",
-                        detail: "When off, the Discover card is hidden and its feed is not requested.",
-                        isOn: $viewModel.showDiscover
-                    )
-                }
             }
         }
     }

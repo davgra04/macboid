@@ -94,6 +94,12 @@ by checking exit code first: `2` = misuse, `1` = runtime, `0` = success.
 
 ## [Unreleased]
 
+### Removed
+
+- `feedback`. Submitting in-app or CLI feedback to macparakeet.com is no
+  longer part of this fork. This is a breaking CLI contract change; the
+  major version bump is deferred until more unused commands are removed.
+
 ## [5.2.0] — 2026-11-01 (prepared for the next MacParakeet release)
 
 This version is prepared in source; publication of the app and standalone CLI
