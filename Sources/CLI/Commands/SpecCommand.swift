@@ -61,7 +61,9 @@ private struct CLISpec: Encodable {
                 ]
             ),
             configKeys: ConfigCommand.supportedKeySpecs,
-            commands: CLISpecCommand.catalog
+            commands: CLISpecCommand.catalog.filter {
+                CLI.publishedCommandRoots.contains($0.path.first ?? "")
+            }
         )
     }
 }

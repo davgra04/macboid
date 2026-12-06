@@ -10,10 +10,10 @@ final class SearchCommandTests: XCTestCase {
         "seq", "startMs", "endMs", "speaker", "text", "segmenterVersion",
     ]
 
-    func testSearchAndTranscriptCommandsAreRegisteredAtTopLevel() {
-        XCTAssertTrue(CLI.configuration.subcommands.contains { $0 == SearchCommand.self })
-        XCTAssertTrue(CLI.configuration.subcommands.contains { $0 == SearchReindexCommand.self })
-        XCTAssertTrue(CLI.configuration.subcommands.contains { $0 == TranscriptCommand.self })
+    func testSearchAndTranscriptCommandsAreNotRegisteredAtTopLevel() {
+        XCTAssertFalse(CLI.configuration.subcommands.contains { $0 == SearchCommand.self })
+        XCTAssertFalse(CLI.configuration.subcommands.contains { $0 == SearchReindexCommand.self })
+        XCTAssertFalse(CLI.configuration.subcommands.contains { $0 == TranscriptCommand.self })
     }
 
     func testSearchJSONShapeAndEnvelope() async throws {

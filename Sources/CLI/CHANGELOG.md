@@ -99,6 +99,13 @@ by checking exit code first: `2` = misuse, `1` = runtime, `0` = success.
 - `feedback`. Submitting in-app or CLI feedback to macparakeet.com is no
   longer part of this fork. This is a breaking CLI contract change; the
   major version bump is deferred until more unused commands are removed.
+- File, meeting, Ask, prompt, transform, LLM, calendar, and voice-control
+  commands are no longer registered: `transcribe`, `retranscribe`, `search`,
+  `search-reindex`, `transcript`, `cards`, `ask`, `export`, `llm`, `prompts`,
+  `quick-prompts`, `transforms`, `meetings`, `calendar`, `meeting-vad-sim`,
+  and `voice-control`. Their implementations stay compiled. `spec --json`
+  only documents `config`, `health`, `history`, `models`, `spec`, `stats`,
+  and `vocab`. The major version bump is still deferred.
 
 ## [5.2.0] — 2026-11-01 (prepared for the next MacParakeet release)
 

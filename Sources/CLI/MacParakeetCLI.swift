@@ -10,35 +10,25 @@ struct CLI: AsyncParsableCommand {
     /// Bump in lockstep with `Sources/CLI/CHANGELOG.md`.
     static let cliVersion = "5.2.0"
 
+    /// Top-level commands this fork still advertises. Deleted-feature commands
+    /// stay compiled so their tests and shared helpers still build.
+    static let publishedCommandRoots: Set<String> = [
+        "config", "health", "history", "models", "spec", "stats", "vocab",
+    ]
+
     static let configuration = CommandConfiguration(
         commandName: "macparakeet-cli",
         abstract:
-            "Local STT, transcription, and prompt automation for Apple Silicon. Powered by Parakeet TDT, with optional Nemotron Beta, Cohere, and Whisper recognition.",
+            "Local dictation history, vocabulary, and speech models for Apple Silicon. Powered by Parakeet TDT, with optional Nemotron Beta, Cohere, and Whisper recognition.",
         version: cliVersion,
         subcommands: [
-            TranscribeCommand.self,
-            RetranscribeCommand.self,
-            SearchCommand.self,
-            SearchReindexCommand.self,
-            TranscriptCommand.self,
-            CardsCommand.self,
-            AskCommand.self,
             HistoryCommand.self,
-            ExportCommand.self,
             StatsCommand.self,
             SpecCommand.self,
             HealthCommand.self,
             ConfigCommand.self,
             ModelsCommand.self,
             VocabCommand.self,
-            LLMCommand.self,
-            PromptsCommand.self,
-            QuickPromptsCommand.self,
-            TransformsCommand.self,
-            MeetingsCommand.self,
-            CalendarCommand.self,
-            MeetingVADSimCommand.self,
-            VoiceControlCommand.self,
         ],
         defaultSubcommand: nil
     )

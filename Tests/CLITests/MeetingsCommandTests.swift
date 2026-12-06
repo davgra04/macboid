@@ -1172,10 +1172,10 @@ final class MeetingsCommandTests: XCTestCase {
         XCTAssertNil(try repo.fetch(id: original.id)?.colorToken)
     }
 
-    func testMeetingsCommandIsRegisteredAtTopLevel() {
-        XCTAssertTrue(
+    func testMeetingsCommandIsNotRegisteredAtTopLevel() {
+        XCTAssertFalse(
             CLI.configuration.subcommands.contains { $0 == MeetingsCommand.self },
-            "meetings must be available from macparakeet-cli"
+            "meetings is compiled but not advertised by this fork"
         )
     }
 
