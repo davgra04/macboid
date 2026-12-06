@@ -124,10 +124,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private let onboardingWindowController = OnboardingWindowController()
 
-    private lazy var youtubeInputController = YouTubeInputPanelController(
-        transcriptionViewModel: transcriptionViewModel
-    )
-
     // MARK: - Coordinators
 
     private let startupBootstrapper = AppStartupBootstrapper()
@@ -182,7 +178,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.hotkeyCoordinator?.refreshAllHotkeys()
             self?.menuBarCoordinator.refreshHotkeyTitle()
             self?.menuBarCoordinator.refreshMeetingHotkeyShortcut()
-            self?.menuBarCoordinator.refreshTranscriptionHotkeyShortcuts()
             self?.transformsCoordinator?.reloadBindings()
         },
         onOpenSettings: { [weak self] in
@@ -284,8 +279,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private lazy var menuBarCoordinator = MenuBarCoordinator(
         updaterController: updaterController,
-        transcriptionViewModel: transcriptionViewModel,
-        youtubeInputController: youtubeInputController,
         environmentProvider: { [weak self] in
             self?.appEnvironment
         },
@@ -295,12 +288,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         },
         meetingHotkeyTriggerProvider: { [weak self] in
             self?.settingsViewModel.meetingHotkeyTrigger ?? .defaultMeetingRecording
-        },
-        fileTranscriptionHotkeyTriggerProvider: { [weak self] in
-            self?.settingsViewModel.fileTranscriptionHotkeyTrigger ?? .disabled
-        },
-        youtubeTranscriptionHotkeyTriggerProvider: { [weak self] in
-            self?.settingsViewModel.youtubeTranscriptionHotkeyTrigger ?? .disabled
         },
         meetingRecordingActiveProvider: { [weak self] in
             self?.meetingRecordingFlowCoordinator?.isMeetingRecordingActive == true
@@ -319,10 +306,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         },
         onNavigate: { [weak self] item in
             self?.mainWindowState.navigate(to: item)
-        },
-        onNewTranscription: { [weak self] in
-            self?.transcriptionViewModel.showInputPortal()
-            self?.mainWindowState.startNewTranscription()
         },
         onStartDictation: { [weak self] in
             self?.dictationFlowCoordinator?.startDictation(mode: .persistent, trigger: .menuBar)
@@ -643,14 +626,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     guard let self, !self.onboardingWindowController.isVisible else { return }
                     self.toggleMeetingRecording(originatesFromWindow: false, trigger: .hotkey)
                 },
-                onTriggerFileTranscriptionFromHotkey: { [weak self] in
-                    guard let self, !self.onboardingWindowController.isVisible else { return }
-                    self.triggerFileTranscriptionFromHotkey()
-                },
-                onTriggerYouTubeTranscriptionFromHotkey: { [weak self] in
-                    guard let self, !self.onboardingWindowController.isVisible else { return }
-                    self.triggerYouTubeTranscriptionFromHotkey()
-                },
+                onTriggerFileTranscriptionFromHotkey: {},
+                onTriggerYouTubeTranscriptionFromHotkey: {},
                 onHotkeyBecameAvailable: { [weak self] in
                     self?.hasPresentedHotkeyUnavailableAlert = false
                     self?.hasPresentedHotkeyConflictAlert = false
@@ -789,7 +766,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menuBarCoordinator.refreshHotkeyTitle()
         menuBarCoordinator.refreshMeetingHotkeyShortcut()
-        menuBarCoordinator.refreshTranscriptionHotkeyShortcuts()
         onboardingCoordinator.maybeShow(environment: env)
         meetingURLCommandRouter.finishLaunching()
         dictationURLCommandRouter.finishLaunching()
@@ -938,7 +914,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkeyCoordinator?.refreshFileTranscriptionHotkey()
         hotkeyCoordinator?.refreshYouTubeTranscriptionHotkey()
         menuBarCoordinator.refreshMeetingHotkeyShortcut()
-        menuBarCoordinator.refreshTranscriptionHotkeyShortcuts()
         transformsCoordinator?.reloadBindings()
         voiceControlCoordinator?.installHotkey()
     }
@@ -980,16 +955,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             reserved.append(TransformShortcutReservedHotkey(name: "Voice Control", trigger: VoiceControlCoordinator.configuredHoldTrigger))
         }
         return reserved.filter { !$0.trigger.isDisabled }
-    }
-
-    private func triggerFileTranscriptionFromHotkey() {
-        guard appEnvironment != nil else { return }
-        menuBarCoordinator.invokeTranscribeFileFlow()
-    }
-
-    private func triggerYouTubeTranscriptionFromHotkey() {
-        guard appEnvironment != nil else { return }
-        menuBarCoordinator.invokeTranscribeYouTubeFlow()
     }
 
     private func handleShowIdlePillChange() {

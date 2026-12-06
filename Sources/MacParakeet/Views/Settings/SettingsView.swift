@@ -360,7 +360,7 @@ struct SettingsView: View {
             return .dictation
         }
         if anchor.hasPrefix("transcription") {
-            return .transcription
+            return AppFeatures.fileTranscriptionEnabled ? .transcription : nil
         }
         if anchor.hasPrefix("meeting") {
             return AppFeatures.meetingRecordingEnabled ? .meetings : nil
@@ -396,7 +396,7 @@ struct SettingsView: View {
                 case .dictation:
                     dictationCard.id("dictation")
                 case .transcription:
-                    transcriptionCard.id("transcription")
+                    EmptyView()
                 case .meetings:
                     EmptyView()
                 }
@@ -1300,82 +1300,6 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Transcription
-
-    private var transcriptionCard: some View {
-        settingsCard(
-            title: "Transcription",
-            subtitle: "Options for file and video URL transcription.",
-            icon: "doc.text"
-        ) {
-            VStack(spacing: DesignSystem.Spacing.md) {
-                transcriptionHotkeyRow(
-                    title: "File transcription hotkey",
-                    detail: "Opens the file picker from anywhere on macOS.",
-                    surface: .fileTranscription,
-                    trigger: $viewModel.fileTranscriptionHotkeyTrigger
-                )
-
-                Divider()
-
-                transcriptionHotkeyRow(
-                    title: "Video URL transcription hotkey",
-                    detail: "Opens the video URL panel from anywhere on macOS.",
-                    surface: .youtubeTranscription,
-                    trigger: $viewModel.youtubeTranscriptionHotkeyTrigger
-                )
-
-                Divider()
-
-                HStack(alignment: .center) {
-                    rowText(
-                        title: "Video download audio quality",
-                        detail: viewModel.youtubeAudioQuality.detail
-                    )
-                    Spacer(minLength: DesignSystem.Spacing.md)
-                    Picker("Video download audio quality", selection: $viewModel.youtubeAudioQuality) {
-                        ForEach(YouTubeAudioQuality.allCases, id: \.self) { quality in
-                            Text(quality.displayTitle).tag(quality)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(minWidth: 170, idealWidth: 210, maxWidth: 260)
-                }
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Speaker detection",
-                    detail: AppFeatures.isVoiceProfilesAvailable()
-                        ? "Add speaker labels to file and URL transcriptions when audio is clear."
-                        : "Automatically label up to eight speakers in file and URL transcriptions.",
-                    isOn: $viewModel.speakerDiarization
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Notify when transcription finishes",
-                    detail: "Plays a sound when a file, URL, or batch transcription finishes, and shows a notification when MacParakeet is in the background.",
-                    isOn: $viewModel.notifyOnTranscriptionComplete
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Auto-save transcripts to disk",
-                    detail: "Automatically write a file to the chosen folder after every transcription completes.",
-                    isOn: $viewModel.autoSaveTranscripts
-                )
-
-                if viewModel.autoSaveTranscripts {
-                    autoSaveOptionsView
-                }
-            }
-        }
-    }
-
     /// A transcription-hotkey row with a recorder and an inline conflict
     /// warning when the trigger collides with dictation, meeting, or the
     /// other transcription hotkey. Default trigger is `.disabled` — users opt
@@ -1502,103 +1426,6 @@ struct SettingsView: View {
                 .font(DesignSystem.Typography.micro)
         }
         .foregroundStyle(DesignSystem.Colors.errorRed)
-    }
-
-    private var autoSaveOptionsView: some View {
-        autoSaveOptions(
-            format: $viewModel.autoSaveFormat,
-            folderPath: viewModel.autoSaveFolderPath,
-            formatDetail: "File format for saved transcripts.",
-            panelMessage: "Select a folder for auto-saved transcripts",
-            resetHelp: "Reset to the default folder (~/Documents/MacParakeet/Transcriptions)",
-            onChooseFolder: { viewModel.chooseAutoSaveFolder(url: $0) },
-            onResetFolder: { viewModel.resetAutoSaveFolder() }
-        )
-    }
-
-    private func autoSaveOptions(
-        format: Binding<AutoSaveFormat>,
-        folderPath: String?,
-        formatDetail: String,
-        panelMessage: String,
-        resetHelp: String,
-        warning: String? = nil,
-        onChooseFolder: @escaping (URL) -> Void,
-        onResetFolder: @escaping () -> Void
-    ) -> some View {
-        VStack(spacing: DesignSystem.Spacing.sm) {
-            HStack {
-                rowText(title: "Format", detail: formatDetail)
-                Spacer(minLength: DesignSystem.Spacing.md)
-                Picker("", selection: format) {
-                    ForEach(AutoSaveFormat.allCases, id: \.self) { fmt in
-                        Text(fmt.displayName).tag(fmt)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 200)
-            }
-
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Folder")
-                        .font(DesignSystem.Typography.body)
-                    if let path = folderPath {
-                        Text(path)
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    } else {
-                        Text("No folder selected")
-                            .font(DesignSystem.Typography.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: DesignSystem.Spacing.md)
-                Button("Reset") { onResetFolder() }
-                    .parakeetAction(.secondary)
-                    .help(resetHelp)
-                Button("Choose…") {
-                    if let url = Self.presentAutoSaveFolderPicker(message: panelMessage) {
-                        onChooseFolder(url)
-                    }
-                }
-                .parakeetAction(.secondary)
-            }
-
-            if let warning {
-                HStack(alignment: .top, spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(DesignSystem.Colors.warningAmber)
-                        .padding(.top, 1)
-                    Text(warning)
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .padding(DesignSystem.Spacing.sm)
-        .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Layout.rowCornerRadius)
-                .fill(DesignSystem.Colors.surfaceElevated)
-        )
-    }
-
-    /// Open the system folder picker. Returns the chosen URL or `nil` if the
-    /// user cancelled. Used by the "Choose…" button in the auto-save options row.
-    static func presentAutoSaveFolderPicker(message: String) -> URL? {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = message
-        return panel.runModal() == .OK ? panel.url : nil
     }
 
     // MARK: - AI Provider
