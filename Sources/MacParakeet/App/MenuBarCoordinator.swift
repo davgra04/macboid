@@ -1,5 +1,4 @@
 import AppKit
-import Sparkle
 import MacParakeetCore
 import MacParakeetViewModels
 
@@ -32,7 +31,6 @@ struct MenuBarStatusItemState: Equatable {
 
 @MainActor
 final class MenuBarCoordinator: NSObject, NSMenuDelegate {
-    private let updaterController: SPUStandardUpdaterController?
     private let environmentProvider: () -> AppEnvironment?
     private let hotkeyMenuTitleProvider: () -> String
     private let meetingHotkeyTriggerProvider: () -> HotkeyTrigger
@@ -69,7 +67,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
     }
 
     init(
-        updaterController: SPUStandardUpdaterController?,
         environmentProvider: @escaping () -> AppEnvironment?,
         hotkeyMenuTitleProvider: @escaping () -> String,
         meetingHotkeyTriggerProvider: @escaping () -> HotkeyTrigger,
@@ -85,7 +82,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         onQuit: @escaping () -> Void,
         onShowAboutPanel: @escaping () -> Void
     ) {
-        self.updaterController = updaterController
         self.environmentProvider = environmentProvider
         self.hotkeyMenuTitleProvider = hotkeyMenuTitleProvider
         self.meetingHotkeyTriggerProvider = meetingHotkeyTriggerProvider
@@ -150,16 +146,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         )
         settingsItem.target = self
         appMenu.addItem(settingsItem)
-
-        if let updaterController {
-            let checkForUpdatesItem = NSMenuItem(
-                title: "Check for Updates...",
-                action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
-                keyEquivalent: ""
-            )
-            checkForUpdatesItem.target = updaterController
-            appMenu.addItem(checkForUpdatesItem)
-        }
         appMenu.addItem(NSMenuItem.separator())
 
         let servicesItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
@@ -406,16 +392,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         )
         settingsItem.target = self
         menu.addItem(settingsItem)
-
-        if let updaterController {
-            let checkForUpdatesItem = NSMenuItem(
-                title: "Check for Updates...",
-                action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
-                keyEquivalent: ""
-            )
-            checkForUpdatesItem.target = updaterController
-            menu.addItem(checkForUpdatesItem)
-        }
 
         menu.addItem(NSMenuItem.separator())
 

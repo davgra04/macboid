@@ -1,5 +1,4 @@
 import AppKit
-import Sparkle
 import SwiftUI
 import MacParakeetCore
 import MacParakeetViewModels
@@ -66,7 +65,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
     private let meetingPillViewModel: MeetingRecordingPillViewModel
     private let meetingSplitViewModel: MeetingSplitViewModel
     private let shareManagementViewModel: ShareManagementViewModel?
-    private let updaterController: SPUStandardUpdaterController?
     private let onRecordMeeting: () -> Void
     private let onPauseToggleMeeting: (() -> Void)?
     private let onHotkeyRecordingStateChanged: (Bool) -> Void
@@ -96,7 +94,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         meetingPillViewModel: MeetingRecordingPillViewModel,
         meetingSplitViewModel: MeetingSplitViewModel,
         shareManagementViewModel: ShareManagementViewModel? = nil,
-        updaterController: SPUStandardUpdaterController?,
         onRecordMeeting: @escaping () -> Void,
         onPauseToggleMeeting: (() -> Void)? = nil,
         onHotkeyRecordingStateChanged: @escaping (Bool) -> Void,
@@ -122,7 +119,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         self.meetingPillViewModel = meetingPillViewModel
         self.meetingSplitViewModel = meetingSplitViewModel
         self.shareManagementViewModel = shareManagementViewModel
-        self.updaterController = updaterController
         self.onRecordMeeting = onRecordMeeting
         self.onPauseToggleMeeting = onPauseToggleMeeting
         self.onHotkeyRecordingStateChanged = onHotkeyRecordingStateChanged
@@ -235,7 +231,6 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
             meetingPillViewModel: meetingPillViewModel,
             meetingSplitViewModel: meetingSplitViewModel,
             shareManagementViewModel: shareManagementViewModel,
-            updater: updaterController?.updater,
             onRecordMeeting: onRecordMeeting,
             onPauseToggleMeeting: onPauseToggleMeeting,
             onHotkeyRecordingStateChanged: onHotkeyRecordingStateChanged

@@ -1,4 +1,3 @@
-import Sparkle
 import SwiftUI
 import MacParakeetCore
 import MacParakeetViewModels
@@ -55,7 +54,6 @@ struct MainWindowView: View {
     let meetingPillViewModel: MeetingRecordingPillViewModel
     let meetingSplitViewModel: MeetingSplitViewModel
     let shareManagementViewModel: ShareManagementViewModel?
-    let updater: SPUUpdater?
     let onRecordMeeting: () -> Void
     let onPauseToggleMeeting: (() -> Void)?
     /// Routed to `AppHotkeyCoordinator.suspend` / `resume` while a hotkey
@@ -102,7 +100,6 @@ struct MainWindowView: View {
                             viewModel: settingsViewModel,
                             llmSettingsViewModel: llmSettingsViewModel,
                             voiceProfilesViewModel: voiceProfilesViewModel,
-                            updater: updater,
                             transformHotkeys: transformsViewModel.transforms,
                             requestedTab: state.requestedSettingsTab,
                             requestedAnchor: state.requestedSettingsAnchor,
