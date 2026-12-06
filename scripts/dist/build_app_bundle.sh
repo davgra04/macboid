@@ -6,7 +6,8 @@ set -euo pipefail
 # This script:
 # - builds the `MacParakeet` app and `macparakeet-cli` products in Release
 # - assembles a minimal .app bundle (Info.plist + executables + bundled helper binaries)
-# - bundles FFmpeg and yt-dlp into Resources and optionally bundles `node` for yt-dlp JS runtime support
+# - optionally bundles FFmpeg, yt-dlp, Node, and the Ask helper. This fork
+#   leaves those off. Dictation does not need them.
 #
 # Outputs:
 #   dist/MacParakeet.app
@@ -25,12 +26,14 @@ set -euo pipefail
 #   BUILD_SYSTEM        (default: xcodebuild) app distribution requires xcodebuild
 #   XCODE_DERIVED_DATA  (default: .build/xcode-dist) derived data path for xcodebuild
 #   XCODE_BUILD_LOG     (default: /dev/null) append Xcode output and build timings here
+#   BUNDLE_FFMPEG      (default: 0) download or copy an ffmpeg binary
 #   FFMPEG_PATH         (default: auto-download static build) source ffmpeg binary to bundle
 #   FFMPEG_VERSION      (default: release) 'release' or 'snapshot' from ffmpeg.martin-riedl.de
 #   ALLOW_NON_PORTABLE_FFMPEG (default: 0) allow bundling ffmpeg with non-system dylib deps
-#   BUNDLE_YTDLP       (default: 1) bundle yt-dlp helper seed
+#   BUNDLE_YTDLP       (default: 0) bundle yt-dlp helper seed
 #   YTDLP_PATH         (default: auto-download latest) source yt-dlp binary to bundle
-#   BUNDLE_NODE        (default: 1) bundle Node runtime for yt-dlp
+#   BUNDLE_NODE        (default: 0) bundle Node runtime for yt-dlp
+#   BUNDLE_ASK_HELPER  (default: 0) npm-build and copy AskAgentHelper
 #   NODE_VERSION       (default: 24.13.1) Node version used when downloading
 #   BUNDLE_MEETING_ECHO_ASSETS (default: 1 when required or echo library/model paths are set, else 0)
 #   REQUIRE_MEETING_ECHO_ASSETS (default: 0) fail if echo assets are not bundled
@@ -237,10 +240,11 @@ echo "[2/4] Assembling app bundle…"
 
 copy_cli_binary
 
-# Bundle FFmpeg (required at runtime for media demux/conversion).
+# Bundle FFmpeg when requested. Dictation does not need it.
 #
-# By default, downloads a statically-linked build from ffmpeg.martin-riedl.de.
-# Override with FFMPEG_PATH to use your own binary.
+# Downloads a statically-linked build from ffmpeg.martin-riedl.de unless
+# FFMPEG_PATH is set.
+BUNDLE_FFMPEG="${BUNDLE_FFMPEG:-0}"
 FFMPEG_VERSION="${FFMPEG_VERSION:-release}"
 ALLOW_NON_PORTABLE_FFMPEG="${ALLOW_NON_PORTABLE_FFMPEG:-0}"
 
@@ -285,6 +289,7 @@ download_static_ffmpeg() {
   rm -rf "$tmp_dir"
 }
 
+if [[ "$BUNDLE_FFMPEG" == "1" ]]; then
 if [[ -n "${FFMPEG_PATH:-}" ]]; then
   # User provided a custom FFmpeg binary.
   if [[ ! -x "$FFMPEG_PATH" ]]; then
@@ -311,11 +316,14 @@ if [[ "$ALLOW_NON_PORTABLE_FFMPEG" != "1" ]] && command -v otool >/dev/null 2>&1
     exit 1
   fi
 fi
+else
+  echo "Skipping FFmpeg bundling (BUNDLE_FFMPEG=0)"
+fi
 
 # Bundle yt-dlp as a helper seed. The app/CLI copies this signed bundle copy
 # into Application Support before use, so future updates never mutate the
 # signed app bundle.
-BUNDLE_YTDLP="${BUNDLE_YTDLP:-1}"
+BUNDLE_YTDLP="${BUNDLE_YTDLP:-0}"
 YTDLP_ASSET="yt-dlp_macos"
 YTDLP_LATEST_BASE_URL="https://github.com/yt-dlp/yt-dlp/releases/latest/download"
 
@@ -372,7 +380,7 @@ fi
 # links to external dylibs and is not reliably portable inside app bundles.
 #
 # For universal builds, bundle both arch binaries as `node-arm64` and `node-x86_64`.
-BUNDLE_NODE="${BUNDLE_NODE:-1}"
+BUNDLE_NODE="${BUNDLE_NODE:-0}"
 NODE_VERSION="${NODE_VERSION:-24.13.1}"
 if [[ "$BUNDLE_NODE" == "1" ]]; then
   echo "Bundling Node.js ${NODE_VERSION}…"
@@ -429,7 +437,12 @@ else
 fi
 
 # The private Pi helper is bundled JavaScript; npm is needed only on the build host.
-"$ROOT_DIR/scripts/build_ask_helper.sh" "$RESOURCES_DIR/AskAgentHelper"
+BUNDLE_ASK_HELPER="${BUNDLE_ASK_HELPER:-0}"
+if [[ "$BUNDLE_ASK_HELPER" == "1" ]]; then
+  "$ROOT_DIR/scripts/build_ask_helper.sh" "$RESOURCES_DIR/AskAgentHelper"
+else
+  echo "Skipping Ask helper bundling (BUNDLE_ASK_HELPER=0)"
+fi
 
 bundle_meeting_echo_assets() {
   local should_bundle="${BUNDLE_MEETING_ECHO_ASSETS:-}"

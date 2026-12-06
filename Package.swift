@@ -8,7 +8,9 @@ let skipWhisperKit = ProcessInfo.processInfo.environment["MACPARAKEET_SKIP_WHISP
 // compatibility build. Omit the Swift 5-only Markdown dependency graph there
 // as well; normal release, concurrency, and test builds still compile it.
 let skipStreamingMarkdown = skipWhisperKit
-let enableMLXLocalLLM = ProcessInfo.processInfo.environment["MACPARAKEET_ENABLE_MLX_LOCAL_LLM"] == "1"
+// This fork does not ship the in-process MLX LLM. The source stays behind
+// MACPARAKEET_HAS_MLX_LOCAL_LLM, which the package never defines.
+let enableMLXLocalLLM = false
 
 let streamingMarkdownPackageDependencies: [Package.Dependency] = skipStreamingMarkdown ? [] : [
     // Shared SwiftUI renderer for static and streaming LLM Markdown output.
@@ -43,18 +45,7 @@ let packageDependencies: [Package.Dependency] = [
     // as a target dependency for the first-party Swift 6 syntax/concurrency
     // compile check without removing its lockfile pins.
     .package(url: "https://github.com/argmaxinc/argmax-oss-swift", exact: "0.18.0")
-] + streamingMarkdownPackageDependencies + (enableMLXLocalLLM ? [
-    // Opt-in only. mlx-swift-lm currently needs Swift tools 6.1 and Xcode-built
-    // Metal shaders, so plain `swift build` / `swift test` / CI must not resolve it.
-    .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.31.4"),
-    // Direct pin holds mlx-swift-lm's transitive MLX dependency at 0.31.4; the
-    // resolver would otherwise pick 0.31.6, which requires Swift tools 6.3.
-    .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.31.4"),
-    // Only the Tokenizers product is used (local-directory tokenizer loading).
-    // Held to 1.1.x because argmax-oss-swift (WhisperKit) cannot resolve
-    // alongside swift-transformers 1.3 in the gated dependency graph.
-    .package(url: "https://github.com/huggingface/swift-transformers", "1.1.6" ..< "1.2.0"),
-] : [])
+] + streamingMarkdownPackageDependencies
 
 let coreDependencies: [Target.Dependency] = [
     .product(name: "GRDB", package: "GRDB.swift"),

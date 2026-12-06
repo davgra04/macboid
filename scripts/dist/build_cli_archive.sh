@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Standalone CLI archive with the private Ask runtime. The archive's binary and
-# libexec directory can be moved together without a source checkout.
+# Standalone CLI archive. The Ask helper and Node runtime are optional and
+# off in this fork. Set BUNDLE_ASK_HELPER=1 to include them.
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 VERSION="${VERSION:-0.0.0}"
 NODE_VERSION="${NODE_VERSION:-24.13.1}"
@@ -29,6 +29,8 @@ PACKAGE="$STAGING/macparakeet-cli"
 LIBEXEC="$PACKAGE/libexec/macparakeet-cli"
 mkdir -p "$LIBEXEC" "$OUT_DIR"
 install -m 0755 "$CLI_BINARY" "$PACKAGE/macparakeet-cli"
+BUNDLE_ASK_HELPER="${BUNDLE_ASK_HELPER:-0}"
+if [[ "$BUNDLE_ASK_HELPER" == "1" ]]; then
 "$ROOT_DIR/scripts/build_ask_helper.sh" "$LIBEXEC/AskAgentHelper"
 
 if [[ -n "${NODE_BINARY:-}" ]]; then
@@ -51,6 +53,9 @@ else
   install -m 0755 "$STAGING/node-v${NODE_VERSION}-darwin-${NODE_ASSET_ARCH}/bin/node" "$LIBEXEC/node"
   mkdir -p "$LIBEXEC/Legal/Node"
   tar -xOzf "$STAGING/$ASSET" "node-v${NODE_VERSION}-darwin-${NODE_ASSET_ARCH}/LICENSE" > "$LIBEXEC/Legal/Node/LICENSE"
+fi
+else
+  echo "Skipping Ask helper and Node (BUNDLE_ASK_HELPER=0)"
 fi
 
 ARCHIVE="$OUT_DIR/macparakeet-cli-${VERSION}-darwin-${ARCH}.tar.gz"
