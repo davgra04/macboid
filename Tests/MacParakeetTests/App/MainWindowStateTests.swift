@@ -57,17 +57,6 @@ final class MainWindowStateTests: XCTestCase {
         XCTAssertEqual(state.selectedItem, .dictations)
     }
 
-    func testNavigateCanSelectMeetingsWorkspace() {
-        let state = MainWindowState()
-
-        state.navigate(to: .meetings)
-
-        XCTAssertEqual(
-            state.selectedItem,
-            AppFeatures.meetingRecordingEnabled ? .meetings : .dictations
-        )
-    }
-
     func testNavigateToAskSelectsWorkspaceWhenEnabled() {
         let state = MainWindowState(askWorkspaceAvailable: true)
         state.navigateToAsk()
@@ -92,9 +81,6 @@ final class MainWindowStateTests: XCTestCase {
         if AppFeatures.libraryEnabled { expected.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { expected.append(.ask) }
         expected.append(.dictations)
-        if AppFeatures.meetingRecordingEnabled {
-            expected.append(.meetings)
-        }
         if AppFeatures.isShareLinksAvailable() { expected.append(.sharedPages) }
         XCTAssertEqual(SidebarItem.primaryItems, expected)
         XCTAssertEqual(SidebarItem.primaryItems.contains(.ask), AppFeatures.isAskWorkspaceAvailable())
@@ -170,7 +156,7 @@ final class MainWindowStateTests: XCTestCase {
 
         let meeting = Transcription(fileName: "Completed meeting", status: .completed)
         viewModel.currentTranscription = meeting
-        state.navigateToTranscription(from: .meetings)
+        state.navigateToTranscription(from: transcriptionArchiveItem)
         load.complete(with: Transcription(fileName: "Older Library click"))
 
         let opened = await open.value
@@ -264,30 +250,7 @@ final class MainWindowStateTests: XCTestCase {
     }
 
     func testNewerMeetingOpenSurvivesOlderLibraryCompletion() async throws {
-        guard AppFeatures.libraryEnabled, AppFeatures.meetingRecordingEnabled else {
-            throw XCTSkip("Library and Meetings navigation is hidden in this build")
-        }
-        let state = MainWindowState()
-        state.selectedItem = .library
-        let viewModel = TranscriptionViewModel()
-        let libraryLoad = SuspendedTranscriptionLoad()
-        let meetingLoad = SuspendedTranscriptionLoad()
-        let libraryOpen = state.openTranscription(from: .library, in: viewModel) { await libraryLoad.fetch() }
-        await libraryLoad.waitUntilStarted()
-        state.selectedItem = .meetings
-        let meetingOpen = state.openTranscription(from: .meetings, in: viewModel) { await meetingLoad.fetch() }
-        await meetingLoad.waitUntilStarted()
-
-        let meeting = Transcription(fileName: "Newer meeting click")
-        meetingLoad.complete(with: meeting)
-        let meetingOpened = await meetingOpen.value
-        XCTAssertTrue(meetingOpened)
-        XCTAssertEqual(state.selectedItem, .library)
-
-        libraryLoad.complete(with: Transcription(fileName: "Older Library click"))
-        let libraryOpened = await libraryOpen.value
-        XCTAssertFalse(libraryOpened)
-        XCTAssertEqual(viewModel.currentTranscription?.id, meeting.id)
+        throw XCTSkip("Meetings workspace navigation is deleted in this fork")
     }
 
     func testMissingTranscriptionDoesNotChangeSelectionOrNavigation() async {
@@ -310,7 +273,6 @@ final class MainWindowStateTests: XCTestCase {
     private var openableSidebarItems: [SidebarItem] {
         var items: [SidebarItem] = []
         if AppFeatures.libraryEnabled { items.append(.library) }
-        if AppFeatures.meetingRecordingEnabled { items.append(.meetings) }
         if items.isEmpty { items.append(.dictations) }
         return items
     }

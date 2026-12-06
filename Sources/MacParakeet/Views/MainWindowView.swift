@@ -9,7 +9,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case ask = "Ask"
     case sharedPages = "Shared pages"
     case dictations = "Dictations"
-    case meetings = "Meetings"
     case transforms = "Transforms"
     case vocabulary = "Vocabulary"
     case settings = "Settings"
@@ -19,7 +18,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .transcribe: return "waveform"
-        case .meetings: return "person.2.wave.2"
         case .library: return "square.grid.2x2"
         case .ask: return "text.bubble"
         case .sharedPages: return "link"
@@ -37,7 +35,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .ask: return AppFeatures.isAskWorkspaceAvailable()
         case .sharedPages: return AppFeatures.isShareLinksAvailable()
         case .dictations, .vocabulary, .settings: return true
-        case .meetings: return AppFeatures.meetingRecordingEnabled
         case .transforms: return AppFeatures.transformsEnabled
         }
     }
@@ -51,9 +48,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         if AppFeatures.libraryEnabled { items.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { items.append(.ask) }
         items.append(.dictations)
-        if AppFeatures.meetingRecordingEnabled {
-            items.append(.meetings)
-        }
         if AppFeatures.isShareLinksAvailable() { items.append(.sharedPages) }
         return items
     }
@@ -94,12 +88,10 @@ struct MainWindowView: View {
     let meetingsWorkspaceViewModel: MeetingsWorkspaceViewModel
     let meetingPillViewModel: MeetingRecordingPillViewModel
     let meetingSplitViewModel: MeetingSplitViewModel
-    let meetingImportViewModel: MeetingImportViewModel
     let shareManagementViewModel: ShareManagementViewModel?
     let updater: SPUUpdater?
     let onRecordMeeting: () -> Void
     let onOpenAskSource: (UUID) -> Void
-    let onRecordMeetingFromWorkspace: () -> Void
     let onPauseToggleMeeting: (() -> Void)?
     /// Routed to `AppHotkeyCoordinator.suspend` / `resume` while a hotkey
     /// recorder is active. Passed through to `SettingsView`.
@@ -144,31 +136,6 @@ struct MainWindowView: View {
                             onRecordMeeting: onRecordMeeting,
                             onPauseToggleMeeting: onPauseToggleMeeting,
                             onRefreshPermissions: settingsViewModel.refreshPermissions
-                        )
-                    case .meetings:
-                        MeetingsView(
-                            viewModel: meetingsWorkspaceViewModel,
-                            meetingSplitViewModel: meetingSplitViewModel,
-                            meetingImportViewModel: meetingImportViewModel,
-                            onRecordMeeting: {
-                                onRecordMeetingFromWorkspace()
-                            },
-                            onPauseToggleMeeting: onPauseToggleMeeting,
-                            onOpenCalendarSettings: {
-                                state.navigateToSettings(tab: .capture, anchor: "meeting")
-                            },
-                            onOpenAISettings: {
-                                state.navigateToSettings(tab: .ai)
-                            },
-                            onRecoverMeetings: {
-                                settingsViewModel.requestPendingMeetingRecovery()
-                            },
-                            onSelectMeeting: { transcription in
-                                state.openTranscription(from: .meetings, in: transcriptionViewModel) {
-                                    await meetingsWorkspaceViewModel.recentMeetingsViewModel.loadForOpening(
-                                        transcription)
-                                }
-                            }
                         )
                     case .library:
                         if let transcription = transcriptionViewModel.currentTranscription {

@@ -252,7 +252,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         meetingsWorkspaceViewModel: meetingsWorkspaceViewModel,
         meetingPillViewModel: meetingPillViewModel,
         meetingSplitViewModel: meetingSplitViewModel,
-        meetingImportViewModel: meetingImportViewModel,
         shareManagementViewModel: shareManagementViewModel,
         updaterController: updaterController,
         onRecordMeeting: { [weak self] in
@@ -269,9 +268,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.transcriptionViewModel.currentTranscription = transcription
                 self.mainWindowState.navigateToTranscription(from: .ask)
             }
-        },
-        onRecordMeetingFromWorkspace: { [weak self] in
-            self?.startMeetingRecordingFromWorkspace()
         },
         onPauseToggleMeeting: { [weak self] in
             self?.meetingRecordingFlowCoordinator?.togglePause()
@@ -1135,20 +1131,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         meetingRecordingFlowCoordinator?.toggleRecording(trigger: trigger)
-    }
-
-    private func startMeetingRecordingFromWorkspace() {
-        guard appEnvironment != nil else { return }
-
-        if meetingRecordingFlowCoordinator?.isMeetingRecordingActive == true {
-            meetingRecordingFlowCoordinator?.toggleRecording()
-            return
-        }
-
-        meetingRecordingFlowCoordinator?.startRecording(
-            trigger: .manual,
-            presentLivePanelWhenReady: true
-        )
     }
 
     private func presentActiveMeetingQuitAlert() -> NSApplication.TerminateReply {

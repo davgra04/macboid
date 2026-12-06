@@ -65,12 +65,10 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
     private let meetingsWorkspaceViewModel: MeetingsWorkspaceViewModel
     private let meetingPillViewModel: MeetingRecordingPillViewModel
     private let meetingSplitViewModel: MeetingSplitViewModel
-    private let meetingImportViewModel: MeetingImportViewModel
     private let shareManagementViewModel: ShareManagementViewModel?
     private let updaterController: SPUStandardUpdaterController?
     private let onRecordMeeting: () -> Void
     private let onOpenAskSource: (UUID) -> Void
-    private let onRecordMeetingFromWorkspace: () -> Void
     private let onPauseToggleMeeting: (() -> Void)?
     private let onHotkeyRecordingStateChanged: (Bool) -> Void
     private let onQuit: () -> Void
@@ -98,12 +96,10 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         meetingsWorkspaceViewModel: MeetingsWorkspaceViewModel,
         meetingPillViewModel: MeetingRecordingPillViewModel,
         meetingSplitViewModel: MeetingSplitViewModel,
-        meetingImportViewModel: MeetingImportViewModel,
         shareManagementViewModel: ShareManagementViewModel? = nil,
         updaterController: SPUStandardUpdaterController?,
         onRecordMeeting: @escaping () -> Void,
         onOpenAskSource: @escaping (UUID) -> Void,
-        onRecordMeetingFromWorkspace: @escaping () -> Void,
         onPauseToggleMeeting: (() -> Void)? = nil,
         onHotkeyRecordingStateChanged: @escaping (Bool) -> Void,
         onQuit: @escaping () -> Void,
@@ -127,12 +123,10 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         self.meetingsWorkspaceViewModel = meetingsWorkspaceViewModel
         self.meetingPillViewModel = meetingPillViewModel
         self.meetingSplitViewModel = meetingSplitViewModel
-        self.meetingImportViewModel = meetingImportViewModel
         self.shareManagementViewModel = shareManagementViewModel
         self.updaterController = updaterController
         self.onRecordMeeting = onRecordMeeting
         self.onOpenAskSource = onOpenAskSource
-        self.onRecordMeetingFromWorkspace = onRecordMeetingFromWorkspace
         self.onPauseToggleMeeting = onPauseToggleMeeting
         self.onHotkeyRecordingStateChanged = onHotkeyRecordingStateChanged
         self.onQuit = onQuit
@@ -243,12 +237,10 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
             meetingsWorkspaceViewModel: meetingsWorkspaceViewModel,
             meetingPillViewModel: meetingPillViewModel,
             meetingSplitViewModel: meetingSplitViewModel,
-            meetingImportViewModel: meetingImportViewModel,
             shareManagementViewModel: shareManagementViewModel,
             updater: updaterController?.updater,
             onRecordMeeting: onRecordMeeting,
             onOpenAskSource: onOpenAskSource,
-            onRecordMeetingFromWorkspace: onRecordMeetingFromWorkspace,
             onPauseToggleMeeting: onPauseToggleMeeting,
             onHotkeyRecordingStateChanged: onHotkeyRecordingStateChanged
         )

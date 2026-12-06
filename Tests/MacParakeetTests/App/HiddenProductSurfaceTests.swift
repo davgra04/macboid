@@ -23,7 +23,6 @@ final class HiddenProductSurfaceTests: XCTestCase {
         XCTAssertEqual(SidebarItem.configItems, [.vocabulary, .settings])
         XCTAssertFalse(SidebarItem.transcribe.isAvailable)
         XCTAssertFalse(SidebarItem.library.isAvailable)
-        XCTAssertFalse(SidebarItem.meetings.isAvailable)
         XCTAssertTrue(SidebarItem.dictations.isAvailable)
         XCTAssertTrue(SidebarItem.vocabulary.isAvailable)
         XCTAssertTrue(SidebarItem.settings.isAvailable)
@@ -41,9 +40,6 @@ final class HiddenProductSurfaceTests: XCTestCase {
         XCTAssertEqual(state.selectedItem, .dictations)
 
         state.navigate(to: .library)
-        XCTAssertEqual(state.selectedItem, .dictations)
-
-        state.navigate(to: .meetings)
         XCTAssertEqual(state.selectedItem, .dictations)
 
         state.navigate(to: .transforms)
