@@ -21,8 +21,6 @@ final class HiddenProductSurfaceTests: XCTestCase {
     func testSidebarShowsDictationLoopOnly() {
         XCTAssertEqual(SidebarItem.primaryItems, [.dictations])
         XCTAssertEqual(SidebarItem.configItems, [.vocabulary, .settings])
-        XCTAssertFalse(SidebarItem.transcribe.isAvailable)
-        XCTAssertFalse(SidebarItem.library.isAvailable)
         XCTAssertTrue(SidebarItem.dictations.isAvailable)
         XCTAssertTrue(SidebarItem.vocabulary.isAvailable)
         XCTAssertTrue(SidebarItem.settings.isAvailable)
@@ -35,12 +33,6 @@ final class HiddenProductSurfaceTests: XCTestCase {
 
     func testHiddenSidebarNavigationFallsBack() {
         let state = MainWindowState()
-
-        state.navigate(to: .transcribe)
-        XCTAssertEqual(state.selectedItem, .dictations)
-
-        state.navigate(to: .library)
-        XCTAssertEqual(state.selectedItem, .dictations)
 
         state.navigate(to: .transforms)
         XCTAssertEqual(state.selectedItem, .settings)

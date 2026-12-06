@@ -227,7 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 runAutoPrompts: true,
                 applyMeetingRetention: false
             )
-            self.mainWindowState.navigateToTranscription(from: .library)
+            self.mainWindowState.navigateToTranscription(from: .dictations)
             self.windowCoordinator.openMainWindow()
         }
     )
@@ -1115,10 +1115,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if originatesFromWindow {
-            // The Transcribe tab hosts the Meeting Recording tile, which
-            // reflects live recording state. Show the user that surface so
-            // they see the start/recording transition.
-            mainWindowState.selectedItem = .transcribe
             windowCoordinator.openMainWindow()
         }
 

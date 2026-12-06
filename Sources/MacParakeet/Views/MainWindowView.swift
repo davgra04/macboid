@@ -4,8 +4,6 @@ import MacParakeetCore
 import MacParakeetViewModels
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case transcribe = "Transcribe"
-    case library = "Library"
     case ask = "Ask"
     case sharedPages = "Shared pages"
     case dictations = "Dictations"
@@ -17,8 +15,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .transcribe: return "waveform"
-        case .library: return "square.grid.2x2"
         case .ask: return "text.bubble"
         case .sharedPages: return "link"
         case .dictations: return "clock.arrow.circlepath"
@@ -30,8 +26,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var isAvailable: Bool {
         switch self {
-        case .transcribe: return AppFeatures.fileTranscriptionEnabled
-        case .library: return AppFeatures.libraryEnabled
         case .ask: return AppFeatures.isAskWorkspaceAvailable()
         case .sharedPages: return AppFeatures.isShareLinksAvailable()
         case .dictations, .vocabulary, .settings: return true
@@ -39,13 +33,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Primary features — the core things users do. Library remains the
-    /// universal archive; Meetings is the workflow space for live/upcoming
-    /// and saved meeting work.
+    /// Primary features — the core things users do.
     static var primaryItems: [SidebarItem] {
         var items: [SidebarItem] = []
-        if AppFeatures.fileTranscriptionEnabled { items.append(.transcribe) }
-        if AppFeatures.libraryEnabled { items.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { items.append(.ask) }
         items.append(.dictations)
         if AppFeatures.isShareLinksAvailable() { items.append(.sharedPages) }
@@ -123,84 +113,6 @@ struct MainWindowView: View {
             } detail: {
                 Group {
                     switch state.selectedItem {
-                    case .transcribe:
-                        TranscribeView(
-                            viewModel: transcriptionViewModel,
-                            chatViewModel: chatViewModel,
-                            promptResultsViewModel: promptResultsViewModel,
-                            promptsViewModel: promptsViewModel,
-                            meetingPillViewModel: meetingPillViewModel,
-                            meetingsWorkspaceViewModel: meetingsWorkspaceViewModel,
-                            meetingPermissionState: meetingPermissionState,
-                            showingProgressDetail: $state.showingProgressDetail,
-                            onRecordMeeting: onRecordMeeting,
-                            onPauseToggleMeeting: onPauseToggleMeeting,
-                            onRefreshPermissions: settingsViewModel.refreshPermissions
-                        )
-                    case .library:
-                        if let transcription = transcriptionViewModel.currentTranscription {
-                            TranscriptResultView(
-                                transcription: transcription,
-                                viewModel: transcriptionViewModel,
-                                chatViewModel: chatViewModel,
-                                promptResultsViewModel: promptResultsViewModel,
-                                promptsViewModel: promptsViewModel,
-                                meetingClassificationViewModel: libraryViewModel.meetingClassificationViewModel,
-                                meetingSplitViewModel: meetingSplitViewModel,
-                                onBack: {
-                                    transcriptionViewModel.showInputPortal()
-                                },
-                                onStartNew: {
-                                    transcriptionViewModel.showInputPortal()
-                                    state.selectedItem = .transcribe
-                                },
-                                onRetranscribe: { original, speechEngineOverride, speakerSelection in
-                                    transcriptionViewModel.retranscribe(
-                                        original,
-                                        speechEngineOverride: speechEngineOverride,
-                                        speakerSelection: speakerSelection
-                                    )
-                                },
-                                onSetUpAI: {
-                                    state.navigateToSettings(tab: .ai)
-                                }
-                            )
-                        } else {
-                            TranscriptionLibraryView(
-                                viewModel: libraryViewModel,
-                                meetingSplitViewModel: meetingSplitViewModel,
-                                primaryActionTitle: "New Transcription",
-                                onPrimaryAction: {
-                                    transcriptionViewModel.showInputPortal()
-                                    state.selectedItem = .transcribe
-                                },
-                                onManagePrompts: {
-                                    showingPromptLibrary = true
-                                },
-                                onAskSelected: { ids in
-                                    guard AppFeatures.isAskWorkspaceAvailable() else { return }
-                                    let destinationBeforeHandoff = state.selectedItem
-                                    Task {
-                                        let accepted = await askWorkspaceViewModel.startFromLibrary(sourceIDs: ids)
-                                        guard state.selectedItem == destinationBeforeHandoff else { return }
-                                        if accepted {
-                                            state.navigateToAsk()
-                                        } else {
-                                            askHandoffError =
-                                                askWorkspaceViewModel.errorMessage
-                                                ?? "The selected recordings could not be opened in Ask."
-                                        }
-                                    }
-                                },
-                                onReviewAskConversations: {
-                                    state.navigateToAsk()
-                                }
-                            ) { transcription in
-                                state.openTranscription(from: .library, in: transcriptionViewModel) {
-                                    await libraryViewModel.loadForOpening(transcription)
-                                }
-                            }
-                        }
                     case .ask:
                         if AppFeatures.isAskWorkspaceAvailable() {
                             AskWorkspaceView(
@@ -213,7 +125,7 @@ struct MainWindowView: View {
                         DictationHistoryView(viewModel: historyViewModel)
                     case .sharedPages:
                         if let sharing = shareManagementViewModel {
-                            SharedSharesView(model: sharing) { state.selectedItem = .library }
+                            SharedSharesView(model: sharing) { state.selectedItem = .dictations }
                         }
                     case .transforms:
                         TransformsView(
@@ -356,11 +268,6 @@ struct MainWindowView: View {
                 state.showingProgressDetail = false
             }
         }
-        .onChange(of: transcriptionViewModel.currentTranscription?.id) { _, newID in
-            if newID != nil {
-                state.selectedItem = .library
-            }
-        }
         .onChange(of: state.selectedItem) { _, newItem in
             // Bulk-selection mode is a History-only affordance living on a
             // process-lifetime singleton, so tear it down at the navigation
@@ -376,8 +283,7 @@ struct MainWindowView: View {
 
     /// Show the global bottom bar when transcribing on any tab except Transcribe (which has its own detailed view)
     private var showGlobalProgressBar: Bool {
-        (transcriptionViewModel.isTranscribing || transcriptionViewModel.isBatchActive)
-            && state.selectedItem != .transcribe
+        transcriptionViewModel.isTranscribing || transcriptionViewModel.isBatchActive
     }
 
     private var transformReservedHotkeys: [TransformShortcutReservedHotkey] {
@@ -414,14 +320,6 @@ struct MainWindowView: View {
                     name: "meeting recording", trigger: settingsViewModel.meetingHotkeyTrigger))
         }
         return reserved.filter { !$0.trigger.isDisabled }
-    }
-
-    private var meetingPermissionState: MeetingRecordingTile.PermissionState {
-        MeetingRecordingTile.PermissionState(
-            microphoneGranted: settingsViewModel.microphoneGranted,
-            screenRecordingGranted: settingsViewModel.screenRecordingGranted,
-            sourceMode: settingsViewModel.meetingAudioSourceMode
-        )
     }
 
     private var globalTranscriptionBottomBar: some View {
@@ -498,7 +396,6 @@ struct MainWindowView: View {
             } else {
                 Button {
                     transcriptionViewModel.currentTranscription = nil
-                    state.selectedItem = .transcribe
                 } label: {
                     Text("View")
                         .font(DesignSystem.Typography.caption.weight(.semibold))

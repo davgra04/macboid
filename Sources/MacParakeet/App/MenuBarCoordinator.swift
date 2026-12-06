@@ -318,12 +318,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
 
         let goMenuItem = NSMenuItem()
         let goMenu = NSMenu(title: "Go")
-        if AppFeatures.fileTranscriptionEnabled {
-            goMenu.addItem(makeMenuItem(title: "Transcribe", action: #selector(showTranscribe), key: ""))
-        }
-        if AppFeatures.libraryEnabled {
-            goMenu.addItem(makeMenuItem(title: "Library", action: #selector(showLibrary), key: ""))
-        }
         goMenu.addItem(makeMenuItem(title: "Dictations", action: #selector(showDictations), key: ""))
         goMenu.addItem(NSMenuItem.separator())
         goMenu.addItem(makeMenuItem(title: "Vocabulary", action: #selector(showVocabulary), key: ""))
@@ -704,14 +698,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
     // which would trigger automatic gear SF Symbol decoration on the menu item.
     @objc private func showSettingsWindow() {
         onOpenSettings()
-    }
-
-    @objc private func showTranscribe() {
-        navigate(to: .transcribe)
-    }
-
-    @objc private func showLibrary() {
-        navigate(to: .library)
     }
 
     @objc private func showDictations() {

@@ -77,8 +77,6 @@ final class MainWindowStateTests: XCTestCase {
 
     func testPrimarySidebarOrderRespectsFeatureFlags() {
         var expected: [SidebarItem] = []
-        if AppFeatures.fileTranscriptionEnabled { expected.append(.transcribe) }
-        if AppFeatures.libraryEnabled { expected.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { expected.append(.ask) }
         expected.append(.dictations)
         if AppFeatures.isShareLinksAvailable() { expected.append(.sharedPages) }
@@ -102,10 +100,7 @@ final class MainWindowStateTests: XCTestCase {
 
         state.startNewTranscription()
 
-        XCTAssertEqual(
-            state.selectedItem,
-            AppFeatures.fileTranscriptionEnabled ? .transcribe : .dictations
-        )
+        XCTAssertEqual(state.selectedItem, .dictations)
         XCTAssertFalse(state.showingProgressDetail)
     }
 
@@ -267,14 +262,11 @@ final class MainWindowStateTests: XCTestCase {
     }
 
     private var transcriptionArchiveItem: SidebarItem {
-        AppFeatures.libraryEnabled ? .library : .dictations
+        .dictations
     }
 
     private var openableSidebarItems: [SidebarItem] {
-        var items: [SidebarItem] = []
-        if AppFeatures.libraryEnabled { items.append(.library) }
-        if items.isEmpty { items.append(.dictations) }
-        return items
+        [.dictations]
     }
 }
 

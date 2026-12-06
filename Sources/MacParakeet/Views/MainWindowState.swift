@@ -87,7 +87,7 @@ final class MainWindowState {
     }
 
     func startNewTranscription() {
-        selectedItem = .transcribe
+        selectedItem = .dictations
         showingProgressDetail = false
     }
 
@@ -108,13 +108,11 @@ final class MainWindowState {
     /// True when the Create-your-own sheet should be presented.
     var isCreatingTransform: Bool = false
 
-    /// Switch the sidebar to Library so the transcription detail surfaces in
-    /// its natural home. The Transcribe tab is the capture surface (YouTube,
-    /// file, meeting); once a transcription exists, it lives in Library.
-    /// The `from:` parameter is retained for call-site readability.
+    /// File/Library capture is deleted in this fork; keep the method so
+    /// leftover open-transcription callers still compile and land on Dictations.
     func navigateToTranscription(from current: SidebarItem? = nil) {
         _ = current
-        selectedItem = .library
+        selectedItem = .dictations
     }
 }
 
