@@ -3,6 +3,16 @@
 > Status: **ACTIVE** - Authoritative, current
 > Runtime Note: FluidAudio CoreML is the active architecture. Core STT is local; LLM provider use is opt-in and telemetry/crash reporting is opt-out. Discover's default-on launch feed has a separate opt-out in Settings → System → Appearance. Neither setting is a global network switch; see [ADR-002](adr/002-local-only.md) for the external I/O boundaries.
 
+## This checkout
+
+This working tree is the personal dictation fork. The window is Dictations,
+Vocabulary, and Settings. Meetings, Ask, Transforms, file and YouTube
+transcription, sharing, Voice Control, Sparkle updates, and the public CLI
+commands for those features are removed or unregistered here. Documents and
+ADRs that only describe those surfaces are historical for this checkout. The
+fork log is [`logbook/04-phase-3-delete-islands.md`](../logbook/04-phase-3-delete-islands.md).
+Dictation capture, local speech models, history, and vocabulary remain current.
+
 **MacParakeet** is a voice toolkit for macOS with on-device STT and a durable local library. Core capture and transcription work offline after model setup; that is not a promise that the app makes no network requests.
 
 ## Spec Documents
@@ -26,34 +36,18 @@
 | 14 | [Per-Prompt Inference Settings](14-per-prompt-inference-settings.md) | Version-owned generation settings and effective-setting snapshots | Implemented; shipped in 0.8.0 via [PR #968](https://github.com/moona3k/macparakeet/pull/968) and [PR #961](https://github.com/moona3k/macparakeet/pull/961) |
 | 15 | [Shareable Transcript Snapshots](15-shareable-transcripts.md) | Explicit encrypted text sharing, recipient experience, lifecycle, and privacy boundary | Implemented behind a default-off flag; public release pending |
 
-Ask is a default-off development workspace with its shared native/CLI semantics documented
-in the [Ask workspace contract](contracts/ask-workspace.md) and governed by
-[ADR-034](adr/034-meeting-ask-workspace.md). It is not part of the stable 0.8.10
-DMG. Debug app and CLI builds require `--enable-ask-workspace`; release builds
-ignore this opt-in. Model and native qualification are required before enabling it.
-
 ## Boundary Contracts
 
 [`spec/contracts/`](contracts/) is the canonical home for tested public and
-semi-public boundaries such as meeting artifact folders, recovery/retention
-safety, and CLI JSON output. Update the matching contract doc and focused tests
-when changing one of those surfaces.
+semi-public boundaries that this fork still ships, including dictation
+shortcuts and CLI JSON output. Update the matching contract doc and focused
+tests when changing one of those surfaces. Contracts for meetings, Ask,
+sharing, Voice Control, file transcription, and YouTube playback were removed
+from this checkout because those surfaces are no longer registered.
 
 [Speaker Voiceprints](contracts/speaker-voiceprints.md) defines the experimental
 voice-profile gate, local storage lifecycle and export exclusion. Implementation
 behind that gate is separate from accuracy evaluation and official release.
-
-[Share Link and Bundle v1](contracts/share-link-bundle-v1.md) and
-[Share Service v1](contracts/share-service-v1.md) define the encrypted
-recipient-link, bundle, anonymous owner, lifecycle, and deletion boundaries.
-The [Ask workspace contract](contracts/ask-workspace.md) defines independent
-conversation ownership, source revisions, run leases, citations, remote
-consent, and additive CLI behavior.
-
-[Voice Control](contracts/voice-control.md) defines explicit command capture,
-cloud consent, target authority, effect receipts and browser pairing. Its
-[capability matrix](../docs/research/2026-09-19-jev-voice-control/release-scope.md)
-separates current implementation from the broader research design.
 
 ## Design References
 
