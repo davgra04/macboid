@@ -170,7 +170,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         let menu = NSMenu()
 
         let openItem = NSMenuItem(
-            title: "Open MacParakeet",
+            title: "Open MacBoid",
             action: #selector(dockOpenMainWindow),
             keyEquivalent: ""
         )
@@ -188,7 +188,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         menu.addItem(NSMenuItem.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit MacParakeet",
+            title: "Quit MacBoid",
             action: #selector(dockQuit),
             keyEquivalent: ""
         )
@@ -247,7 +247,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "MacParakeet"
+        window.title = "MacBoid"
         window.center()
         window.setFrameAutosaveName("MainWindow")
         window.minSize = NSSize(

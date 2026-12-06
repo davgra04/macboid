@@ -917,7 +917,7 @@ struct SettingsView: View {
             VStack(spacing: DesignSystem.Spacing.md) {
                 settingsToggleRow(
                     title: "Launch at login",
-                    detail: "Start MacParakeet automatically when you sign in.",
+                    detail: "Start MacBoid automatically when you sign in.",
                     isOn: $viewModel.launchAtLogin
                 )
 
@@ -1404,17 +1404,21 @@ struct SettingsView: View {
                     isOn: $viewModel.saveAudioRecordings
                 )
 
-                Divider()
+                if AppFeatures.fileTranscriptionEnabled {
+                    Divider()
 
-                settingsToggleRow(
-                    title: "Keep downloaded video audio",
-                    detail: "Turn off to auto-delete downloaded audio after transcription.",
-                    isOn: $viewModel.saveTranscriptionAudio
-                )
+                    settingsToggleRow(
+                        title: "Keep downloaded video audio",
+                        detail: "Turn off to auto-delete downloaded audio after transcription.",
+                        isOn: $viewModel.saveTranscriptionAudio
+                    )
+                }
 
-                Divider()
+                if AppFeatures.meetingRecordingEnabled {
+                    Divider()
 
-                meetingAudioRetentionRow
+                    meetingAudioRetentionRow
+                }
 
                 Divider()
 
@@ -1428,17 +1432,21 @@ struct SettingsView: View {
                         detail: viewModel.dictationCount == 1 ? "entry" : "entries"
                     )
 
-                    metricTile(
-                        title: "Video Downloads",
-                        value: "\(viewModel.youtubeDownloadCount)",
-                        detail: viewModel.formattedYouTubeStorage
-                    )
+                    if AppFeatures.fileTranscriptionEnabled {
+                        metricTile(
+                            title: "Video Downloads",
+                            value: "\(viewModel.youtubeDownloadCount)",
+                            detail: viewModel.formattedYouTubeStorage
+                        )
+                    }
 
-                    metricTile(
-                        title: "Meeting Audio",
-                        value: "\(viewModel.meetingAudioRecordingCount)",
-                        detail: viewModel.formattedMeetingAudioStorage
-                    )
+                    if AppFeatures.meetingRecordingEnabled {
+                        metricTile(
+                            title: "Meeting Audio",
+                            value: "\(viewModel.meetingAudioRecordingCount)",
+                            detail: viewModel.formattedMeetingAudioStorage
+                        )
+                    }
                 }
             }
         }
@@ -1794,10 +1802,12 @@ struct SettingsView: View {
                         .foregroundStyle(DesignSystem.Colors.errorRed)
                 }
 
-                Divider()
+                if AppFeatures.fileTranscriptionEnabled || AppFeatures.meetingRecordingEnabled {
+                    Divider()
 
-                advancedTranscriptionDisclosure
-                    .id(SettingsSearchIndex.advancedTranscriptionAnchor)
+                    advancedTranscriptionDisclosure
+                        .id(SettingsSearchIndex.advancedTranscriptionAnchor)
+                }
             }
         }
     }
@@ -3190,7 +3200,7 @@ struct SettingsView: View {
                         .opacity(0.6)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("MacParakeet \(identity.version) (\(identity.buildNumber))")
+                        Text("MacBoid \(identity.version) (\(identity.buildNumber))")
                             .font(DesignSystem.Typography.body)
                         Text("Fast, private, local-first voice for Mac")
                             .font(DesignSystem.Typography.caption)
@@ -3538,7 +3548,7 @@ struct SettingsView: View {
 
     private func buildIdentityReport(_ identity: BuildIdentity) -> String {
         [
-            "MacParakeet Build Identity",
+            "MacBoid Build Identity",
             "Version: \(identity.version)",
             "Build: \(identity.buildNumber)",
             "Source: \(identity.buildSource)",

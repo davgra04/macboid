@@ -621,7 +621,7 @@ cat >"$INFO_PLIST" <<EOF
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>${APP_NAME}</string>
+  <string>MacBoid</string>
   <key>CFBundleExecutable</key>
   <string>${APP_NAME}</string>
   <key>CFBundleIconFile</key>
@@ -631,7 +631,7 @@ cat >"$INFO_PLIST" <<EOF
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>${APP_NAME}</string>
+  <string>MacBoid</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -676,11 +676,11 @@ cat >"$INFO_PLIST" <<EOF
     </dict>
   </dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>MacParakeet needs microphone access for dictation.</string>
+  <string>MacBoid needs microphone access for dictation.</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>MacParakeet needs system audio recording access for meeting recording.</string>
+  <string>MacBoid needs system audio recording access for meeting recording.</string>
   <key>NSCalendarsFullAccessUsageDescription</key>
-  <string>MacParakeet reads your calendar so it can remind you before a meeting starts and (optionally) begin recording for you. Events stay on your Mac.</string>
+  <string>MacBoid reads your calendar so it can remind you before a meeting starts and (optionally) begin recording for you. Events stay on your Mac.</string>
 $(printf "%b" "$LICENSING_PLIST")
 </dict>
 </plist>

@@ -142,7 +142,7 @@ struct OnboardingFlowView: View {
                     MeditativeMerkabaView(size: 28, revolutionDuration: 6.0, tintColor: DesignSystem.Colors.accent)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("MacParakeet")
+                        Text("MacBoid")
                             .font(DesignSystem.Typography.sectionTitle)
                         Text("First-time setup")
                             .font(DesignSystem.Typography.caption)
@@ -459,20 +459,8 @@ struct OnboardingFlowView: View {
 
     private var welcomeStep: some View {
         VStack(alignment: .center, spacing: DesignSystem.Spacing.md) {
-            ZStack {
-                SeedOfLifeBackdrop()
-                    .frame(width: 124, height: 124)
-                ParticleField(
-                    particleCount: 8,
-                    tintColor: DesignSystem.Colors.accent,
-                    opacity: 0.3,
-                    driftDirection: .orbital
-                )
-                .frame(width: 104, height: 104)
-
-                MeditativeMerkabaView(size: 56, revolutionDuration: 5.0, tintColor: DesignSystem.Colors.accent)
-                    .opacity(0.8)
-            }
+            MeditativeMerkabaView(size: 56, revolutionDuration: 5.0, tintColor: DesignSystem.Colors.accent)
+                .opacity(0.8)
             .frame(maxWidth: .infinity)
 
             Text("Your voice, instantly as text.")
@@ -515,7 +503,7 @@ struct OnboardingFlowView: View {
                 icon: "mic.fill",
                 title: "Hear you while you dictate",
                 detail:
-                    "MacParakeet uses the microphone for dictation and meeting recording. Skip this if you only transcribe files.",
+                    "MacBoid uses the microphone while you dictate.",
                 tag: "Optional",
                 granted: viewModel.micStatus == .granted
             ) {
@@ -534,7 +522,7 @@ struct OnboardingFlowView: View {
                 }
             } footnote: {
                 if viewModel.micStatus == .denied {
-                    Text("Microphone access is off. Turn on MacParakeet in System Settings, or continue without it.")
+                    Text("Microphone access is off. Turn on MacBoid in System Settings, or continue without it.")
                 }
             }
 
@@ -542,7 +530,7 @@ struct OnboardingFlowView: View {
                 icon: "keyboard.fill",
                 title: "Use your dictation key and type into any app",
                 detail:
-                    "Lets MacParakeet notice your dictation key from any app and paste your words where the cursor is.",
+                    "Lets MacBoid notice your dictation key from any app and paste your words where the cursor is.",
                 tag: "Required",
                 granted: viewModel.accessibilityGranted
             ) {
@@ -551,7 +539,7 @@ struct OnboardingFlowView: View {
                 }
             } footnote: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("macOS opens Privacy & Security. Turn on MacParakeet there, and this page updates by itself.")
+                    Text("macOS opens Privacy & Security. Turn on MacBoid there, and this page updates by itself.")
                     Button("Open System Settings") {
                         openPrivacySettings(anchor: "Privacy_Accessibility")
                     }
@@ -562,7 +550,7 @@ struct OnboardingFlowView: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.shield")
                     .foregroundStyle(DesignSystem.Colors.accent)
-                Text("MacParakeet does not ask for screen recording, meeting audio, or your calendar during setup.")
+                Text("Setup asks only for the microphone and Accessibility.")
                     .foregroundStyle(.secondary)
             }
             .font(DesignSystem.Typography.caption)
@@ -640,20 +628,8 @@ struct OnboardingFlowView: View {
 
     private var doneStep: some View {
         VStack(alignment: .center, spacing: 12) {
-            ZStack {
-                SeedOfLifeBackdrop(glow: true)
-                    .frame(width: 120, height: 120)
-                ParticleField(
-                    particleCount: 12,
-                    tintColor: DesignSystem.Colors.accent,
-                    opacity: 0.35,
-                    driftDirection: .orbital
-                )
-                .frame(width: 116, height: 116)
-
-                MeditativeMerkabaView(size: 60, revolutionDuration: 4.0, tintColor: DesignSystem.Colors.accent)
-                    .opacity(0.85)
-            }
+            MeditativeMerkabaView(size: 60, revolutionDuration: 4.0, tintColor: DesignSystem.Colors.accent)
+                .opacity(0.85)
             .frame(maxWidth: .infinity)
 
             Text("You're all set.")
@@ -673,7 +649,7 @@ struct OnboardingFlowView: View {
                     )
                     doneLine(
                         icon: "menubar.rectangle",
-                        text: "MacParakeet stays in your menu bar. Settings and your dictation history live there."
+                        text: "MacBoid stays in your menu bar. Settings and your dictation history live there."
                     )
                 }
                 .padding(DesignSystem.Spacing.md)
@@ -768,9 +744,9 @@ struct OnboardingFlowView: View {
 
     private var title: String {
         switch viewModel.step {
-        case .welcome: return "Welcome to MacParakeet"
+        case .welcome: return "Welcome to MacBoid"
         case .permissions:
-            return allPermissionsGranted ? "Thanks for trusting MacParakeet" : "Give MacParakeet two permissions"
+            return allPermissionsGranted ? "Thanks for trusting MacBoid" : "Give MacBoid two permissions"
         case .practice:
             return viewModel.practicePhase == .hotkey ? "Try your dictation key" : "Now say something"
         case .done: return "All Set"
@@ -787,7 +763,7 @@ struct OnboardingFlowView: View {
                 : "macOS asks for each one. You stay on this page while it does."
         case .practice:
             if viewModel.practicePhase == .hotkey {
-                return "Press the real key. It lights up in the card when MacParakeet hears it."
+                return "Press the real key. It lights up in the card when MacBoid hears it."
             }
             return "Use the key you just tried. Your words land in the box below."
         case .done:

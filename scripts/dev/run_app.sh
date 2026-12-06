@@ -13,7 +13,7 @@ esac
 DERIVED_DATA_DIR="$ROOT_DIR/.build/xcode-dev"
 PRODUCT_DIR="$DERIVED_DATA_DIR/Build/Products/$CONFIG"
 APP_BIN="$PRODUCT_DIR/MacParakeet"
-APP_BUNDLE="$PRODUCT_DIR/MacParakeet-Dev.app"
+APP_BUNDLE="$PRODUCT_DIR/MacBoid-Dev.app"
 LOG_FILE="${TMPDIR:-/tmp}/macparakeet-dev.log"
 BUILD_LOG_FILE="${TMPDIR:-/tmp}/macparakeet-dev-build.log"
 APP_MACOS_BIN="$APP_BUNDLE/Contents/MacOS/MacParakeet"
@@ -146,6 +146,7 @@ while IFS= read -r -d '' bundle; do
   fi
 done < <(find "$PRODUCT_DIR" -maxdepth 1 -type d -name '*.bundle' -print0)
 mkdir -p "$RESOURCES_DIR/Legal"
+cp "$ROOT_DIR/Assets/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 cp "$ROOT_DIR/Sources/MacParakeet/Resources/Legal/MarkdownDependencies.txt" "$RESOURCES_DIR/Legal/MarkdownDependencies.txt"
 cp "$ROOT_DIR/Sources/MacParakeet/Resources/Legal/NemotronDiarization.txt" "$RESOURCES_DIR/Legal/NemotronDiarization.txt"
 cp "$ROOT_DIR/THIRD_PARTY_LICENSES.md" "$RESOURCES_DIR/Legal/THIRD_PARTY_LICENSES.md"
@@ -188,10 +189,14 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
 <dict>
     <key>CFBundleIdentifier</key>
     <string>com.macparakeet.dev</string>
+    <key>CFBundleDisplayName</key>
+    <string>MacBoid</string>
     <key>CFBundleName</key>
-    <string>MacParakeet Dev</string>
+    <string>MacBoid</string>
     <key>CFBundleExecutable</key>
     <string>MacParakeet</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -223,11 +228,11 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
         </dict>
     </dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>MacParakeet needs microphone access for voice dictation.</string>
+    <string>MacBoid needs microphone access for voice dictation.</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>MacParakeet needs system audio recording access for meeting recording.</string>
+    <string>MacBoid needs system audio recording access for meeting recording.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>MacParakeet reads your calendar so it can remind you before a meeting starts and (optionally) begin recording for you. Events stay on your Mac.</string>
+    <string>MacBoid reads your calendar so it can remind you before a meeting starts and (optionally) begin recording for you. Events stay on your Mac.</string>
 </dict>
 </plist>
 PLIST
