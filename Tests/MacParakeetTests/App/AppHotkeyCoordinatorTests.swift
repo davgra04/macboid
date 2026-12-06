@@ -100,8 +100,13 @@ final class AppHotkeyCoordinatorTests: XCTestCase {
 
         coordinator.setupFileTranscriptionHotkey()
 
-        XCTAssertEqual(reportedTrigger, conflictingTrigger)
-        XCTAssertEqual(reportedConflicts, [conflictingTrigger])
+        if AppFeatures.fileTranscriptionEnabled {
+            XCTAssertEqual(reportedTrigger, conflictingTrigger)
+            XCTAssertEqual(reportedConflicts, [conflictingTrigger])
+        } else {
+            XCTAssertNil(reportedTrigger)
+            XCTAssertEqual(reportedConflicts, [])
+        }
         XCTAssertEqual(enabledCount, 0)
         XCTAssertEqual(unavailableCount, 0)
     }
@@ -577,8 +582,9 @@ final class AppHotkeyCoordinatorTests: XCTestCase {
             onHotkeyConflict: { _, _ in conflictReports += 1 }
         )
 
-        viewModel.meetingHotkeyTrigger = .defaultMeetingRecording
-        viewModel.pushToTalkHotkeyTrigger = .defaultMeetingRecording
+        viewModel.hotkeyTrigger = .control
+        viewModel.pushToTalkHotkeyTrigger = HotkeyTrigger.modifierChord(modifiers: ["control", "option"])
+        viewModel.meetingHotkeyTrigger = .disabled
 
         coordinator.suspend()
         coordinator.refreshAllHotkeys()
@@ -621,12 +627,11 @@ final class AppHotkeyCoordinatorTests: XCTestCase {
 
     func testSetupAllHotkeysIsDeferredWhileSuspended() {
         let viewModel = makeViewModel()
-        let conflictingTrigger = HotkeyTrigger.modifierChord(modifiers: ["command", "option"])
-        viewModel.hotkeyTrigger = .disabled
-        viewModel.pushToTalkHotkeyTrigger = .disabled
+        viewModel.hotkeyTrigger = .control
+        viewModel.pushToTalkHotkeyTrigger = HotkeyTrigger.modifierChord(modifiers: ["control", "option"])
         viewModel.meetingHotkeyTrigger = .disabled
-        viewModel.fileTranscriptionHotkeyTrigger = conflictingTrigger
-        viewModel.youtubeTranscriptionHotkeyTrigger = conflictingTrigger
+        viewModel.fileTranscriptionHotkeyTrigger = .disabled
+        viewModel.youtubeTranscriptionHotkeyTrigger = .disabled
         var conflictReports = 0
         let coordinator = makeCoordinator(
             settingsViewModel: viewModel,
@@ -638,7 +643,7 @@ final class AppHotkeyCoordinatorTests: XCTestCase {
         XCTAssertEqual(conflictReports, 0)
 
         coordinator.resume()
-        XCTAssertEqual(conflictReports, 2)
+        XCTAssertEqual(conflictReports, 1)
     }
 
     func testResumeModeMatchesActiveDictationRole() {
@@ -776,7 +781,11 @@ final class AppHotkeyCoordinatorTests: XCTestCase {
         var conflicts: [HotkeyTrigger] = []
         let coordinator = makeCoordinator(settingsViewModel: vm, onHotkeyConflict: { _, peers in conflicts = peers })
         coordinator.setupFileTranscriptionHotkey()
-        XCTAssertEqual(conflicts, [vm.alternatePushToTalkHotkeyTrigger])
+        if AppFeatures.fileTranscriptionEnabled {
+            XCTAssertEqual(conflicts, [vm.alternatePushToTalkHotkeyTrigger])
+        } else {
+            XCTAssertEqual(conflicts, [])
+        }
     }
 
     func testOneEscapeDispatchesOneCancellationAcrossManagersInEitherOrder() {

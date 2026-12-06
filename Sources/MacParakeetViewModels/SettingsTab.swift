@@ -1,4 +1,5 @@
 import Foundation
+import MacParakeetCore
 
 /// Top-level Settings information architecture.
 ///
@@ -18,4 +19,15 @@ public enum SettingsTab: String, CaseIterable, Codable, Sendable, Identifiable {
     /// The default tab shown on first launch and when no last-viewed tab is
     /// persisted. Capture is the daily-ops surface; users return there most often.
     public static let `default`: SettingsTab = .capture
+
+    public var isVisible: Bool {
+        switch self {
+        case .ai: return AppFeatures.aiFeaturesEnabled
+        case .capture, .engine, .system: return true
+        }
+    }
+
+    public static var visibleCases: [SettingsTab] {
+        allCases.filter(\.isVisible)
+    }
 }

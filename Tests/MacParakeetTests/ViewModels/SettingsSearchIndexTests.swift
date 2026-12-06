@@ -168,7 +168,11 @@ final class SettingsSearchIndexTests: XCTestCase {
 
     func testSubtitleMatches() {
         let results = SettingsSearchIndex.matches("meeting audio")
-        XCTAssertTrue(results.contains(where: { $0.id == "meeting" }))
+        if AppFeatures.meetingRecordingEnabled {
+            XCTAssertTrue(results.contains(where: { $0.id == "meeting" }))
+        } else {
+            XCTAssertFalse(results.contains(where: { $0.id == "meeting" }))
+        }
         XCTAssertTrue(results.contains(where: { $0.id == "system.storage" }))
     }
 
@@ -336,10 +340,10 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testRowEntryHasBreadcrumbSubtitle() {
-        let results = SettingsSearchIndex.matches("screen recording")
-        let rowEntry = results.first { $0.id == "system.permissions.screen" }
+        let results = SettingsSearchIndex.matches("pause")
+        let rowEntry = results.first { $0.id == "dictation.pause.media" }
         XCTAssertNotNil(rowEntry)
-        XCTAssertEqual(rowEntry?.subtitle, "in Permissions")
+        XCTAssertEqual(rowEntry?.subtitle, "in Dictation")
     }
 
     func testNoMatchesReturnsEmpty() {
@@ -364,6 +368,10 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testAIFormatterSearchEntryUsesFormatterAnchor() throws {
+        guard AppFeatures.aiFeaturesEnabled else {
+            XCTAssertNil(SettingsSearchIndex.entries.first { $0.id == "ai.formatter" })
+            return
+        }
         // The AI Formatter card (header + fallback prompt) is always visible,
         // so the entry is indexed in both flag states; only the profile
         // keywords are flag-conditional.
@@ -377,6 +385,10 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testTranscriptAIContextQueriesFindTranscriptContextEntry() throws {
+        guard AppFeatures.aiFeaturesEnabled else {
+            XCTAssertNil(SettingsSearchIndex.entries.first { $0.id == "ai.transcriptContext" })
+            return
+        }
         let entry = try XCTUnwrap(SettingsSearchIndex.entries.first { $0.id == "ai.transcriptContext" })
         XCTAssertEqual(entry.cardAnchor, "ai.transcriptContext")
 
@@ -387,6 +399,10 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testMeetingAILanguageQueriesFindMeetingLanguageEntry() throws {
+        guard AppFeatures.aiFeaturesEnabled else {
+            XCTAssertNil(SettingsSearchIndex.entries.first { $0.id == "ai.meetingLanguage" })
+            return
+        }
         let entry = try XCTUnwrap(SettingsSearchIndex.entries.first { $0.id == "ai.meetingLanguage" })
         XCTAssertEqual(entry.cardAnchor, "ai.meetingLanguage")
 
@@ -400,6 +416,10 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testMeetingTitleQueriesFindMeetingTitlesEntry() throws {
+        guard AppFeatures.aiFeaturesEnabled else {
+            XCTAssertNil(SettingsSearchIndex.entries.first { $0.id == "ai.meetingTitles" })
+            return
+        }
         let entry = try XCTUnwrap(SettingsSearchIndex.entries.first { $0.id == "ai.meetingTitles" })
         XCTAssertEqual(entry.cardAnchor, "ai.meetingTitles")
 
@@ -410,17 +430,23 @@ final class SettingsSearchIndexTests: XCTestCase {
     }
 
     func testAIFormatterSmartDefaultsQueriesFindFormatterEntry() {
-        // "formatter" must find the always-visible card in both flag states;
-        // profile-specific queries only resolve when profiles are enabled.
-        XCTAssertTrue(
-            Set(SettingsSearchIndex.matches("formatter").map(\.id)).contains("ai.formatter"),
-            "Query formatter should find the AI Formatter card"
-        )
+        let formatterIds = Set(SettingsSearchIndex.matches("formatter").map(\.id))
+        if AppFeatures.aiFeaturesEnabled {
+            XCTAssertTrue(
+                formatterIds.contains("ai.formatter"),
+                "Query formatter should find the AI Formatter card"
+            )
+        } else {
+            XCTAssertFalse(
+                formatterIds.contains("ai.formatter"),
+                "Query formatter should not reveal the hidden AI tab"
+            )
+        }
 
         for query in ["smart defaults", "app profiles"] {
             let ids = Set(SettingsSearchIndex.matches(query).map(\.id))
 
-            if AppFeatures.aiFormatterProfilesEnabled {
+            if AppFeatures.aiFeaturesEnabled && AppFeatures.aiFormatterProfilesEnabled {
                 XCTAssertTrue(ids.contains("ai.formatter"), "Query \(query) should find AI Formatter")
             } else {
                 XCTAssertFalse(
@@ -443,7 +469,28 @@ final class SettingsSearchIndexTests: XCTestCase {
 
     func testEveryTabHasAtLeastOneEntry() {
         let tabs = Set(SettingsSearchIndex.entries.map(\.tab))
-        XCTAssertEqual(tabs, Set(SettingsTab.allCases), "Every tab should be reachable via search")
+        XCTAssertEqual(tabs, Set(SettingsTab.visibleCases), "Every visible tab should be reachable via search")
+    }
+
+    func testFileTranscriptionEntriesGatedOnFeatureFlag() {
+        let transcriptionIds = Set(
+            SettingsSearchIndex.entries.filter { $0.cardAnchor == "transcription" }.map(\.id)
+        )
+        if AppFeatures.fileTranscriptionEnabled {
+            XCTAssertFalse(transcriptionIds.isEmpty, "File transcription settings should be searchable")
+        } else {
+            XCTAssertTrue(transcriptionIds.isEmpty, "File transcription search should stay hidden")
+        }
+    }
+
+    func testAITabEntriesGatedOnFeatureFlag() {
+        let aiIds = Set(SettingsSearchIndex.entries.filter { $0.tab == .ai }.map(\.id))
+        if AppFeatures.aiFeaturesEnabled {
+            XCTAssertFalse(aiIds.isEmpty, "AI settings should be searchable")
+        } else {
+            XCTAssertTrue(aiIds.isEmpty, "AI search should stay hidden")
+            XCTAssertFalse(SettingsSearchIndex.entries.contains { $0.id == "dictation.ai.polish" })
+        }
     }
 
     func testMeetingEntriesGatedOnFeatureFlag() {

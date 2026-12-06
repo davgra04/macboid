@@ -153,6 +153,13 @@ public enum SettingsSearchIndex {
         if !AppFeatures.telemetryNetworkEnabled {
             result.removeAll { $0.cardAnchor == "system.privacy" }
         }
+        if !AppFeatures.fileTranscriptionEnabled {
+            result.removeAll { $0.cardAnchor == "transcription" }
+        }
+        if !AppFeatures.aiFeaturesEnabled {
+            result.removeAll { $0.tab == .ai }
+            result.removeAll { $0.id == "dictation.ai.polish" || $0.cardAnchor == "ai.provider" }
+        }
         if !voiceProfilesAvailable || !speakerDetectionEnabled {
             result.removeAll { $0.id == "meeting.rememberSpeakers" }
         }

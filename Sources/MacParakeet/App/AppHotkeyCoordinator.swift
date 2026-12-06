@@ -79,10 +79,15 @@ final class AppHotkeyCoordinator {
         Self.menuTitle(
             handsFree: settingsViewModel.hotkeyTrigger,
             pushToTalk: settingsViewModel.pushToTalkHotkeyTrigger,
-            aiPolish: settingsViewModel.dictationAIPolishHotkeyTrigger,
+            aiPolish: effectiveAIPolishTrigger,
             alternateHandsFree: settingsViewModel.alternateHandsFreeHotkeyTrigger,
             alternatePushToTalk: settingsViewModel.alternatePushToTalkHotkeyTrigger
         )
+    }
+
+    /// Leftover UserDefaults must not arm AI-polish when the Settings row is hidden.
+    private var effectiveAIPolishTrigger: HotkeyTrigger {
+        AppFeatures.aiFeaturesEnabled ? settingsViewModel.dictationAIPolishHotkeyTrigger : .disabled
     }
 
     struct DictationHotkeyPlan: Equatable {
@@ -300,7 +305,7 @@ final class AppHotkeyCoordinator {
         let plan = Self.dictationHotkeyPlan(
             handsFree: settingsViewModel.hotkeyTrigger,
             pushToTalk: settingsViewModel.pushToTalkHotkeyTrigger,
-            aiPolish: settingsViewModel.dictationAIPolishHotkeyTrigger,
+            aiPolish: effectiveAIPolishTrigger,
             alternateHandsFree: settingsViewModel.alternateHandsFreeHotkeyTrigger,
             alternatePushToTalk: settingsViewModel.alternatePushToTalkHotkeyTrigger
         )
@@ -502,6 +507,11 @@ final class AppHotkeyCoordinator {
     }
 
     func setupFileTranscriptionHotkey() {
+        guard AppFeatures.fileTranscriptionEnabled else {
+            fileTranscriptionHotkeyManager?.stop()
+            fileTranscriptionHotkeyManager = nil
+            return
+        }
         fileTranscriptionHotkeyManager = startAuxiliaryHotkey(
             trigger: settingsViewModel.fileTranscriptionHotkeyTrigger,
             conflicts: [
@@ -520,6 +530,11 @@ final class AppHotkeyCoordinator {
     }
 
     func setupYouTubeTranscriptionHotkey() {
+        guard AppFeatures.fileTranscriptionEnabled else {
+            youtubeTranscriptionHotkeyManager?.stop()
+            youtubeTranscriptionHotkeyManager = nil
+            return
+        }
         youtubeTranscriptionHotkeyManager = startAuxiliaryHotkey(
             trigger: settingsViewModel.youtubeTranscriptionHotkeyTrigger,
             conflicts: [

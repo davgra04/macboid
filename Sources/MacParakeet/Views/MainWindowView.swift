@@ -34,11 +34,27 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         }
     }
 
+    var isAvailable: Bool {
+        switch self {
+        case .transcribe: return AppFeatures.fileTranscriptionEnabled
+        case .library: return AppFeatures.libraryEnabled
+        case .ask: return AppFeatures.isAskWorkspaceAvailable()
+        case .sharedPages: return AppFeatures.isShareLinksAvailable()
+        case .dictations, .vocabulary, .settings: return true
+        case .meetings: return AppFeatures.meetingRecordingEnabled
+        case .transforms: return AppFeatures.transformsEnabled
+        case .feedback: return AppFeatures.feedbackEnabled
+        case .discover: return AppFeatures.discoverEnabled
+        }
+    }
+
     /// Primary features — the core things users do. Library remains the
     /// universal archive; Meetings is the workflow space for live/upcoming
     /// and saved meeting work.
     static var primaryItems: [SidebarItem] {
-        var items: [SidebarItem] = [.transcribe, .library]
+        var items: [SidebarItem] = []
+        if AppFeatures.fileTranscriptionEnabled { items.append(.transcribe) }
+        if AppFeatures.libraryEnabled { items.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { items.append(.ask) }
         items.append(.dictations)
         if AppFeatures.meetingRecordingEnabled {

@@ -20,7 +20,7 @@ struct SettingsTabBar: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(SettingsTab.allCases) { tab in
+            ForEach(SettingsTab.visibleCases) { tab in
                 tabButton(for: tab)
             }
         }

@@ -1,4 +1,5 @@
 import Foundation
+import MacParakeetCore
 
 public enum SettingsCaptureWorkflow: String, CaseIterable, Identifiable, Sendable {
     case dictation
@@ -8,6 +9,18 @@ public enum SettingsCaptureWorkflow: String, CaseIterable, Identifiable, Sendabl
     public var id: String { rawValue }
 
     public static let `default`: SettingsCaptureWorkflow = .dictation
+
+    public var isVisible: Bool {
+        switch self {
+        case .dictation: return true
+        case .transcription: return AppFeatures.fileTranscriptionEnabled
+        case .meetings: return AppFeatures.meetingRecordingEnabled
+        }
+    }
+
+    public static var visibleCases: [SettingsCaptureWorkflow] {
+        allCases.filter(\.isVisible)
+    }
 }
 
 /// Coordinator view-model for the tabbed Settings panel.
@@ -66,16 +79,16 @@ public final class SettingsRootViewModel {
     public init(defaults: UserDefaults = .standard, initialTab: SettingsTab? = nil) {
         self.defaults = defaults
         if let raw = defaults.string(forKey: Self.lastCaptureWorkflowKey),
-           let restored = SettingsCaptureWorkflow(rawValue: raw) {
+           let restored = SettingsCaptureWorkflow(rawValue: raw), restored.isVisible {
             self.activeCaptureWorkflow = restored
         } else {
             self.activeCaptureWorkflow = .default
         }
-        if let initialTab {
+        if let initialTab, initialTab.isVisible {
             self.activeTab = initialTab
             defaults.set(initialTab.rawValue, forKey: Self.lastViewedTabKey)
         } else if let raw = defaults.string(forKey: Self.lastViewedTabKey),
-           let restored = SettingsTab(rawValue: raw) {
+           let restored = SettingsTab(rawValue: raw), restored.isVisible {
             self.activeTab = restored
         } else {
             self.activeTab = .default
@@ -84,8 +97,10 @@ public final class SettingsRootViewModel {
 
     /// Opens Settings to a specific top-level tab and exits search mode so
     /// callers from feature empty states land on the destination itself.
+    /// Hidden tabs fall back to the default so a stale request cannot show
+    /// a gated surface.
     public func open(tab: SettingsTab) {
-        activeTab = tab
+        activeTab = tab.isVisible ? tab : .default
         clearSearch()
     }
 

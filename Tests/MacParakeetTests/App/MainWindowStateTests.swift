@@ -52,9 +52,9 @@ final class MainWindowStateTests: XCTestCase {
     func testNavigateSelectsRequestedSidebarItem() {
         let state = MainWindowState()
 
-        state.navigate(to: .library)
+        state.navigate(to: .dictations)
 
-        XCTAssertEqual(state.selectedItem, .library)
+        XCTAssertEqual(state.selectedItem, .dictations)
     }
 
     func testNavigateCanSelectMeetingsWorkspace() {
@@ -62,7 +62,10 @@ final class MainWindowStateTests: XCTestCase {
 
         state.navigate(to: .meetings)
 
-        XCTAssertEqual(state.selectedItem, .meetings)
+        XCTAssertEqual(
+            state.selectedItem,
+            AppFeatures.meetingRecordingEnabled ? .meetings : .dictations
+        )
     }
 
     func testNavigateToAskSelectsWorkspaceWhenEnabled() {
@@ -71,20 +74,22 @@ final class MainWindowStateTests: XCTestCase {
         XCTAssertEqual(state.selectedItem, .ask)
     }
 
-    func testDisabledAskNavigationFallsBackToLibrary() {
+    func testDisabledAskNavigationFallsBackToDictations() {
         let state = MainWindowState(askWorkspaceAvailable: false)
         state.navigateToAsk()
-        XCTAssertEqual(state.selectedItem, .library)
+        XCTAssertEqual(state.selectedItem, .dictations)
 
         state.navigate(to: .ask)
-        XCTAssertEqual(state.selectedItem, .library)
+        XCTAssertEqual(state.selectedItem, .dictations)
 
         state.selectedItem = .ask
-        XCTAssertEqual(state.selectedItem, .library)
+        XCTAssertEqual(state.selectedItem, .dictations)
     }
 
     func testPrimarySidebarOrderRespectsFeatureFlags() {
-        var expected: [SidebarItem] = [.transcribe, .library]
+        var expected: [SidebarItem] = []
+        if AppFeatures.fileTranscriptionEnabled { expected.append(.transcribe) }
+        if AppFeatures.libraryEnabled { expected.append(.library) }
         if AppFeatures.isAskWorkspaceAvailable() { expected.append(.ask) }
         expected.append(.dictations)
         if AppFeatures.meetingRecordingEnabled {
@@ -109,12 +114,15 @@ final class MainWindowStateTests: XCTestCase {
 
     func testStartNewTranscriptionReturnsToTranscribeAndHidesProgressDetail() {
         let state = MainWindowState()
-        state.selectedItem = .library
+        state.selectedItem = transcriptionArchiveItem
         state.showingProgressDetail = true
 
         state.startNewTranscription()
 
-        XCTAssertEqual(state.selectedItem, .transcribe)
+        XCTAssertEqual(
+            state.selectedItem,
+            AppFeatures.fileTranscriptionEnabled ? .transcribe : .dictations
+        )
         XCTAssertFalse(state.showingProgressDetail)
     }
 
@@ -126,13 +134,16 @@ final class MainWindowStateTests: XCTestCase {
 
         state.beginCreatingTransform()
 
-        XCTAssertEqual(state.selectedItem, .transforms)
+        XCTAssertEqual(
+            state.selectedItem,
+            AppFeatures.transformsEnabled ? .transforms : .settings
+        )
         XCTAssertNil(state.editingTransform)
         XCTAssertTrue(state.isCreatingTransform)
     }
 
     func testOpenTranscriptionLoadsDetailFromLibraryAndMeetings() async {
-        for tab in [SidebarItem.library, .meetings] {
+        for tab in openableSidebarItems {
             let state = MainWindowState()
             state.selectedItem = tab
             let viewModel = TranscriptionViewModel()
@@ -148,16 +159,16 @@ final class MainWindowStateTests: XCTestCase {
             XCTAssertTrue(opened)
             XCTAssertEqual(viewModel.currentTranscription?.id, stored.id)
             XCTAssertEqual(viewModel.currentTranscription?.rawTranscript, "Full transcript")
-            XCTAssertEqual(state.selectedItem, .library)
+            XCTAssertEqual(state.selectedItem, transcriptionArchiveItem)
         }
     }
 
     func testOpenTranscriptionPreservesMeetingCompletedDuringLoad() async {
         let state = MainWindowState()
-        state.selectedItem = .library
+        state.selectedItem = transcriptionArchiveItem
         let viewModel = TranscriptionViewModel()
         let load = SuspendedTranscriptionLoad()
-        let open = state.openTranscription(from: .library, in: viewModel) { await load.fetch() }
+        let open = state.openTranscription(from: transcriptionArchiveItem, in: viewModel) { await load.fetch() }
         await load.waitUntilStarted()
 
         let meeting = Transcription(fileName: "Completed meeting", status: .completed)
@@ -172,10 +183,10 @@ final class MainWindowStateTests: XCTestCase {
 
     func testOpenTranscriptionCapturesSelectionBeforeTaskStarts() async {
         let state = MainWindowState()
-        state.selectedItem = .library
+        state.selectedItem = transcriptionArchiveItem
         let viewModel = TranscriptionViewModel()
         var loadCount = 0
-        let open = state.openTranscription(from: .library, in: viewModel) {
+        let open = state.openTranscription(from: transcriptionArchiveItem, in: viewModel) {
             loadCount += 1
             return Transcription(fileName: "Older Library click")
         }
@@ -192,15 +203,16 @@ final class MainWindowStateTests: XCTestCase {
 
     func testSupersededOpenDoesNotStartItsLoader() async {
         let state = MainWindowState()
-        state.selectedItem = .library
+        let tab = transcriptionArchiveItem
+        state.selectedItem = tab
         let viewModel = TranscriptionViewModel()
         var olderLoadCount = 0
-        let older = state.openTranscription(from: .library, in: viewModel) {
+        let older = state.openTranscription(from: tab, in: viewModel) {
             olderLoadCount += 1
             return Transcription(fileName: "Older click")
         }
         let selected = Transcription(fileName: "Newer click")
-        let newer = state.openTranscription(from: .library, in: viewModel) { selected }
+        let newer = state.openTranscription(from: tab, in: viewModel) { selected }
 
         let olderOpened = await older.value
         let newerOpened = await newer.value
@@ -211,7 +223,7 @@ final class MainWindowStateTests: XCTestCase {
     }
 
     func testOpenTranscriptionRejectsLeavingAndReturningToItsTab() async {
-        for tab in [SidebarItem.library, .meetings] {
+        for tab in openableSidebarItems {
             let state = MainWindowState()
             state.selectedItem = tab
             let viewModel = TranscriptionViewModel()
@@ -232,13 +244,14 @@ final class MainWindowStateTests: XCTestCase {
 
     func testNewerOpenWinsEvenWhenOlderLoadFinishesFirst() async {
         let state = MainWindowState()
-        state.selectedItem = .library
+        let tab = transcriptionArchiveItem
+        state.selectedItem = tab
         let viewModel = TranscriptionViewModel()
         let olderLoad = SuspendedTranscriptionLoad()
         let newerLoad = SuspendedTranscriptionLoad()
-        let older = state.openTranscription(from: .library, in: viewModel) { await olderLoad.fetch() }
+        let older = state.openTranscription(from: tab, in: viewModel) { await olderLoad.fetch() }
         await olderLoad.waitUntilStarted()
-        let newer = state.openTranscription(from: .library, in: viewModel) { await newerLoad.fetch() }
+        let newer = state.openTranscription(from: tab, in: viewModel) { await newerLoad.fetch() }
         await newerLoad.waitUntilStarted()
 
         olderLoad.complete(with: Transcription(fileName: "Older click"))
@@ -253,7 +266,10 @@ final class MainWindowStateTests: XCTestCase {
         XCTAssertEqual(viewModel.currentTranscription?.id, selected.id)
     }
 
-    func testNewerMeetingOpenSurvivesOlderLibraryCompletion() async {
+    func testNewerMeetingOpenSurvivesOlderLibraryCompletion() async throws {
+        guard AppFeatures.libraryEnabled, AppFeatures.meetingRecordingEnabled else {
+            throw XCTSkip("Library and Meetings navigation is hidden in this build")
+        }
         let state = MainWindowState()
         state.selectedItem = .library
         let viewModel = TranscriptionViewModel()
@@ -279,14 +295,27 @@ final class MainWindowStateTests: XCTestCase {
 
     func testMissingTranscriptionDoesNotChangeSelectionOrNavigation() async {
         let state = MainWindowState()
-        state.selectedItem = .meetings
+        let tab = openableSidebarItems[0]
+        state.selectedItem = tab
         let viewModel = TranscriptionViewModel()
-        let open = state.openTranscription(from: .meetings, in: viewModel) { nil }
+        let open = state.openTranscription(from: tab, in: viewModel) { nil }
 
         let opened = await open.value
         XCTAssertFalse(opened)
         XCTAssertNil(viewModel.currentTranscription)
-        XCTAssertEqual(state.selectedItem, .meetings)
+        XCTAssertEqual(state.selectedItem, tab)
+    }
+
+    private var transcriptionArchiveItem: SidebarItem {
+        AppFeatures.libraryEnabled ? .library : .dictations
+    }
+
+    private var openableSidebarItems: [SidebarItem] {
+        var items: [SidebarItem] = []
+        if AppFeatures.libraryEnabled { items.append(.library) }
+        if AppFeatures.meetingRecordingEnabled { items.append(.meetings) }
+        if items.isEmpty { items.append(.dictations) }
+        return items
     }
 }
 

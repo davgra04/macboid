@@ -179,7 +179,9 @@ struct SettingsView: View {
                     case .engine:
                         engineTabContent
                     case .ai:
-                        aiTabContent
+                        if AppFeatures.aiFeaturesEnabled {
+                            aiTabContent
+                        }
                     case .system:
                         systemTabContent
                     }
@@ -398,7 +400,9 @@ struct SettingsView: View {
     private var captureTabContent: some View {
         scrollableTabBody {
             captureMicrophoneStrip.id("audio.input")
-            captureWorkflowSwitcher
+            if availableCaptureSections.count > 1 {
+                captureWorkflowSwitcher
+            }
 
             Group {
                 switch displayedCaptureWorkflow {
@@ -753,9 +757,7 @@ struct SettingsView: View {
     // MARK: - Capture
 
     private var availableCaptureSections: [SettingsCaptureWorkflow] {
-        SettingsCaptureWorkflow.allCases.filter { section in
-            section != .meetings || AppFeatures.meetingRecordingEnabled
-        }
+        SettingsCaptureWorkflow.visibleCases
     }
 
     private var displayedCaptureWorkflow: SettingsCaptureWorkflow {
@@ -1113,21 +1115,23 @@ struct SettingsView: View {
                     rowText(title: "Additional shortcuts", detail: additionalShortcutsDetail)
                 }
 
-                Divider()
+                if AppFeatures.aiFeaturesEnabled {
+                    Divider()
 
-                transcriptionHotkeyRow(
-                    title: "AI-polished dictation",
-                    detail: aiPolishHotkeyDetail,
-                    surface: .dictationAIPolish,
-                    trigger: $viewModel.dictationAIPolishHotkeyTrigger,
-                    setupAction: llmSettingsViewModel.isAIFormatterAvailable
-                        ? nil
-                        : ("Set up AI", { openRequestedSettingsDestination(tab: .ai, anchor: "ai.provider") })
-                )
+                    transcriptionHotkeyRow(
+                        title: "AI-polished dictation",
+                        detail: aiPolishHotkeyDetail,
+                        surface: .dictationAIPolish,
+                        trigger: $viewModel.dictationAIPolishHotkeyTrigger,
+                        setupAction: llmSettingsViewModel.isAIFormatterAvailable
+                            ? nil
+                            : ("Set up AI", { openRequestedSettingsDestination(tab: .ai, anchor: "ai.provider") })
+                    )
+                }
 
                 if !viewModel.hotkeyTrigger.isDisabled
                     || !viewModel.pushToTalkHotkeyTrigger.isDisabled
-                    || !viewModel.dictationAIPolishHotkeyTrigger.isDisabled
+                    || (AppFeatures.aiFeaturesEnabled && !viewModel.dictationAIPolishHotkeyTrigger.isDisabled)
                 {
                     Divider()
 

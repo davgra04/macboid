@@ -243,13 +243,15 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         let captureMenu = NSMenu(title: "Capture")
         captureMenu.autoenablesItems = false
         captureMenu.delegate = self
-        let newTranscriptionItem = makeMenuItem(
-            title: "New Transcription",
-            action: #selector(newTranscription),
-            key: "n"
-        )
-        captureMenu.addItem(newTranscriptionItem)
-        newTranscriptionMenuItem = newTranscriptionItem
+        if AppFeatures.fileTranscriptionEnabled {
+            let newTranscriptionItem = makeMenuItem(
+                title: "New Transcription",
+                action: #selector(newTranscription),
+                key: "n"
+            )
+            captureMenu.addItem(newTranscriptionItem)
+            newTranscriptionMenuItem = newTranscriptionItem
+        }
         let startDictationItem = makeMenuItem(
             title: "Start Dictation",
             action: #selector(startDictationFromMenu),
@@ -260,23 +262,25 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         if AppFeatures.isVoiceControlAvailable() {
             captureMenu.addItem(makeMenuItem(title: "Voice Control…", action: #selector(openVoiceControl), key: ""))
         }
-        captureMenu.addItem(NSMenuItem.separator())
-        let fileTranscriptionItem = makeMenuItem(
-            title: "Transcribe File...",
-            action: #selector(transcribeFileFromMenu),
-            key: ""
-        )
-        applyChordShortcut(fileTranscriptionHotkeyTriggerProvider(), to: fileTranscriptionItem)
-        transcribeFileMenuItems.append(fileTranscriptionItem)
-        captureMenu.addItem(fileTranscriptionItem)
-        let youtubeItem = makeMenuItem(
-            title: "Transcribe YouTube & More...",
-            action: #selector(transcribeFromYouTubeMenu),
-            key: ""
-        )
-        applyChordShortcut(youtubeTranscriptionHotkeyTriggerProvider(), to: youtubeItem)
-        transcribeYouTubeMenuItems.append(youtubeItem)
-        captureMenu.addItem(youtubeItem)
+        if AppFeatures.fileTranscriptionEnabled {
+            captureMenu.addItem(NSMenuItem.separator())
+            let fileTranscriptionItem = makeMenuItem(
+                title: "Transcribe File...",
+                action: #selector(transcribeFileFromMenu),
+                key: ""
+            )
+            applyChordShortcut(fileTranscriptionHotkeyTriggerProvider(), to: fileTranscriptionItem)
+            transcribeFileMenuItems.append(fileTranscriptionItem)
+            captureMenu.addItem(fileTranscriptionItem)
+            let youtubeItem = makeMenuItem(
+                title: "Transcribe YouTube & More...",
+                action: #selector(transcribeFromYouTubeMenu),
+                key: ""
+            )
+            applyChordShortcut(youtubeTranscriptionHotkeyTriggerProvider(), to: youtubeItem)
+            transcribeYouTubeMenuItems.append(youtubeItem)
+            captureMenu.addItem(youtubeItem)
+        }
         if AppFeatures.meetingRecordingEnabled {
             let recordMeetingItem = makeMenuItem(
                 title: "Start Recording",
@@ -314,8 +318,12 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
 
         let goMenuItem = NSMenuItem()
         let goMenu = NSMenu(title: "Go")
-        goMenu.addItem(makeMenuItem(title: "Transcribe", action: #selector(showTranscribe), key: ""))
-        goMenu.addItem(makeMenuItem(title: "Library", action: #selector(showLibrary), key: ""))
+        if AppFeatures.fileTranscriptionEnabled {
+            goMenu.addItem(makeMenuItem(title: "Transcribe", action: #selector(showTranscribe), key: ""))
+        }
+        if AppFeatures.libraryEnabled {
+            goMenu.addItem(makeMenuItem(title: "Library", action: #selector(showLibrary), key: ""))
+        }
         goMenu.addItem(makeMenuItem(title: "Dictations", action: #selector(showDictations), key: ""))
         if AppFeatures.meetingRecordingEnabled {
             goMenu.addItem(makeMenuItem(title: "Meetings", action: #selector(showMeetings), key: ""))
@@ -325,7 +333,9 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         if AppFeatures.transformsEnabled {
             goMenu.addItem(makeMenuItem(title: "Transforms", action: #selector(showTransforms), key: ""))
         }
-        goMenu.addItem(makeMenuItem(title: "Feedback", action: #selector(showFeedback), key: ""))
+        if AppFeatures.feedbackEnabled {
+            goMenu.addItem(makeMenuItem(title: "Feedback", action: #selector(showFeedback), key: ""))
+        }
         goMenu.addItem(makeMenuItem(title: "Settings...", action: #selector(showSettingsWindow), key: ""))
         goMenuItem.submenu = goMenu
         mainMenu.addItem(goMenuItem)
@@ -394,13 +404,15 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
 
         button.image = BreathWaveIcon.menuBarIcon(pointSize: 18, state: state)
 
-        let dropView = MenuBarDropView(frame: button.bounds)
-        dropView.onDrop = { [weak self] urls in
-            Task { @MainActor in
-                self?.handleDroppedFiles(urls)
+        if AppFeatures.fileTranscriptionEnabled {
+            let dropView = MenuBarDropView(frame: button.bounds)
+            dropView.onDrop = { [weak self] urls in
+                Task { @MainActor in
+                    self?.handleDroppedFiles(urls)
+                }
             }
+            button.addSubview(dropView)
         }
-        button.addSubview(dropView)
 
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -482,27 +494,29 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
             recentTransformsMenuItem = recentTransformsItem
         }
 
-        menu.addItem(NSMenuItem.separator())
+        if AppFeatures.fileTranscriptionEnabled {
+            menu.addItem(NSMenuItem.separator())
 
-        let transcribeFileItem = NSMenuItem(
-            title: "Transcribe File...",
-            action: #selector(transcribeFileFromMenu),
-            keyEquivalent: ""
-        )
-        transcribeFileItem.target = self
-        applyChordShortcut(fileTranscriptionHotkeyTriggerProvider(), to: transcribeFileItem)
-        menu.addItem(transcribeFileItem)
-        transcribeFileMenuItems.append(transcribeFileItem)
+            let transcribeFileItem = NSMenuItem(
+                title: "Transcribe File...",
+                action: #selector(transcribeFileFromMenu),
+                keyEquivalent: ""
+            )
+            transcribeFileItem.target = self
+            applyChordShortcut(fileTranscriptionHotkeyTriggerProvider(), to: transcribeFileItem)
+            menu.addItem(transcribeFileItem)
+            transcribeFileMenuItems.append(transcribeFileItem)
 
-        let transcribeYouTubeItem = NSMenuItem(
-            title: "Transcribe YouTube & More...",
-            action: #selector(transcribeFromYouTubeMenu),
-            keyEquivalent: ""
-        )
-        transcribeYouTubeItem.target = self
-        applyChordShortcut(youtubeTranscriptionHotkeyTriggerProvider(), to: transcribeYouTubeItem)
-        menu.addItem(transcribeYouTubeItem)
-        transcribeYouTubeMenuItems.append(transcribeYouTubeItem)
+            let transcribeYouTubeItem = NSMenuItem(
+                title: "Transcribe YouTube & More...",
+                action: #selector(transcribeFromYouTubeMenu),
+                keyEquivalent: ""
+            )
+            transcribeYouTubeItem.target = self
+            applyChordShortcut(youtubeTranscriptionHotkeyTriggerProvider(), to: transcribeYouTubeItem)
+            menu.addItem(transcribeYouTubeItem)
+            transcribeYouTubeMenuItems.append(transcribeYouTubeItem)
+        }
 
         if AppFeatures.meetingRecordingEnabled {
             let recordMeetingItem = NSMenuItem(

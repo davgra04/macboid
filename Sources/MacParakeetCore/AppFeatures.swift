@@ -65,7 +65,7 @@ public enum AppFeatures {
     /// meeting hotkey, settings card, library filter, and the screen recording
     /// permission row. Meeting recording sets itself up on first use via a
     /// self-prompt (no onboarding step). Data model, services, and tests remain intact.
-    public static let meetingRecordingEnabled: Bool = true
+    public static let meetingRecordingEnabled: Bool = false
 
     /// Calendar auto-start (ADR-017). When `false`, all calendar entry points
     /// are hidden: Settings calendar subsection, search-index calendar entry,
@@ -78,14 +78,14 @@ public enum AppFeatures {
     /// Calendar-driven auto-stop was removed by the 2026-05 amendment. Auto-
     /// start defaults to mode `.off`, so upgraders opt in explicitly via
     /// Settings; nothing changes for existing users until they do.
-    public static let calendarEnabled: Bool = true
+    public static let calendarEnabled: Bool = false
 
     /// Activity-based meeting auto-stop (ADR-023). When `true`, Settings shows
     /// the opt-in meeting auto-stop toggle and the app constructs the
     /// coordinator that observes meeting-end signals only while a recording is
     /// active. Shipping since the v0.7 release train; the per-user setting
     /// still defaults off, so nothing auto-stops until a user turns it on.
-    public static let meetingAutoStopEnabled: Bool = true
+    public static let meetingAutoStopEnabled: Bool = false
 
     /// Meeting capture reliability watchdog (ADR-025 Phase A). When `true`,
     /// meeting capture observes metadata-only microphone/system buffer liveness
@@ -93,7 +93,7 @@ public enum AppFeatures {
     /// stalls. This does not stop, truncate, repair, or discard recordings.
     /// Keep this default-on reliability path behind a kill switch while repair
     /// phases are still being validated.
-    public static let meetingCaptureReliabilityEnabled: Bool = true
+    public static let meetingCaptureReliabilityEnabled: Bool = false
 
     /// Meeting source health presentation. When `false`, the Core health model,
     /// service plumbing, view-model state, and tests remain intact, but the
@@ -107,7 +107,7 @@ public enum AppFeatures {
     /// Opt-in Beta meeting-start reminders (ADR-024). The runtime and Settings
     /// are available in builds from this revision; the per-user preference
     /// defaults off. Recording always requires an explicit Record action.
-    public static let meetingActivityDetectionEnabled: Bool = true
+    public static let meetingActivityDetectionEnabled: Bool = false
 
     /// Transforms — productized Phase 2 (ADR-022). When `true`:
     /// - the Transforms tab appears in the main sidebar
@@ -121,7 +121,7 @@ public enum AppFeatures {
     ///
     /// Enabled once the website telemetry allowlist accepts
     /// `transform_executed` / `transform_failed` (ADR-022 §9).
-    public static let transformsEnabled: Bool = true
+    public static let transformsEnabled: Bool = false
 
     /// Cohere Transcribe dictation engine. When `true`, Settings offers Cohere
     /// as a selectable speech engine (on-device Core ML via FluidAudio's
@@ -144,7 +144,7 @@ public enum AppFeatures {
     /// Shipping since v0.6.24 after Phase 0/corpus replay showed clean inline
     /// performance and Phase 4.5 made model prep universal. Keep
     /// `vad_model_prep` allowlisted and deployed for flag-on builds.
-    public static let meetingVadLiveChunkingEnabled: Bool = true
+    public static let meetingVadLiveChunkingEnabled: Bool = false
 
     /// Display-only live dictation preview. Nemotron and Parakeet Unified use
     /// their native live partial paths; Parakeet TDT builds use the single-flight
@@ -246,4 +246,18 @@ public enum AppFeatures {
     /// the GUI and CLI install `NoOpTelemetryService` and never flush a
     /// network queue. Local `Telemetry.send` call sites stay compiled.
     public static let telemetryNetworkEnabled: Bool = false
+
+    /// File, YouTube, and other URL transcription. When `false`, the Transcribe
+    /// sidebar item, Capture transcription workflow, menu-bar file/URL
+    /// actions, drop-on-menubar, and those hotkeys are hidden. Services remain.
+    public static let fileTranscriptionEnabled: Bool = false
+
+    /// Transcription library grid. When `false`, the Library sidebar item is
+    /// hidden. Dictation history stays on Dictations.
+    public static let libraryEnabled: Bool = false
+
+    /// Cloud/local LLM surfaces: the AI Settings tab, AI-polished dictation
+    /// shortcut, and search entries for providers. When `false`, those UI
+    /// entry points are hidden. Routing code remains compiled.
+    public static let aiFeaturesEnabled: Bool = false
 }

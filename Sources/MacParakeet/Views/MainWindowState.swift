@@ -9,16 +9,12 @@ final class MainWindowState {
     private var navigationRevision: UInt64 = 0
     private var latestTranscriptionOpen: UUID?
 
-    var selectedItem: SidebarItem = .transcribe {
+    var selectedItem: SidebarItem = .dictations {
         didSet {
             if selectedItem == .ask, !askWorkspaceAvailable {
-                selectedItem = .library
-            }
-            if selectedItem == .discover, !AppFeatures.discoverEnabled {
-                selectedItem = .dictations
-            }
-            if selectedItem == .feedback, !AppFeatures.feedbackEnabled {
-                selectedItem = .settings
+                selectedItem = Self.fallbackItem(for: .ask)
+            } else if selectedItem != .ask, !selectedItem.isAvailable {
+                selectedItem = Self.fallbackItem(for: selectedItem)
             }
             if selectedItem != oldValue {
                 navigationRevision &+= 1
@@ -33,6 +29,15 @@ final class MainWindowState {
 
     init(askWorkspaceAvailable: Bool = AppFeatures.isAskWorkspaceAvailable()) {
         self.askWorkspaceAvailable = askWorkspaceAvailable
+    }
+
+    private static func fallbackItem(for item: SidebarItem) -> SidebarItem {
+        switch item {
+        case .transforms, .feedback:
+            return .settings
+        default:
+            return .dictations
+        }
     }
 
     func navigateToSettings(tab: SettingsTab? = nil, anchor: String? = nil) {

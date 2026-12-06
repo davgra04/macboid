@@ -1,4 +1,5 @@
 import XCTest
+@testable import MacParakeetCore
 @testable import MacParakeetViewModels
 
 @MainActor
@@ -40,15 +41,15 @@ final class SettingsRootViewModelTests: XCTestCase {
     func testInitialTabOverridesPersistedTabAndPersists() {
         defaults.set(SettingsTab.system.rawValue, forKey: SettingsRootViewModel.lastViewedTabKey)
 
-        let first = SettingsRootViewModel(defaults: defaults, initialTab: .ai)
-        XCTAssertEqual(first.activeTab, .ai)
+        let first = SettingsRootViewModel(defaults: defaults, initialTab: .engine)
+        XCTAssertEqual(first.activeTab, .engine)
 
         let second = SettingsRootViewModel(defaults: defaults)
-        XCTAssertEqual(second.activeTab, .ai)
+        XCTAssertEqual(second.activeTab, .engine)
     }
 
     func testEachTabRoundTripsThroughPersistence() {
-        for tab in SettingsTab.allCases {
+        for tab in SettingsTab.visibleCases {
             let writer = SettingsRootViewModel(defaults: defaults)
             writer.activeTab = tab
 
@@ -57,21 +58,44 @@ final class SettingsRootViewModelTests: XCTestCase {
         }
     }
 
+    func testHiddenTabIsNotRestoredFromPersistence() {
+        defaults.set(SettingsTab.ai.rawValue, forKey: SettingsRootViewModel.lastViewedTabKey)
+        let vm = SettingsRootViewModel(defaults: defaults)
+        if AppFeatures.aiFeaturesEnabled {
+            XCTAssertEqual(vm.activeTab, .ai)
+        } else {
+            XCTAssertEqual(vm.activeTab, .default)
+        }
+    }
+
     func testActiveCaptureWorkflowPersistsAcrossInstances() {
         let first = SettingsRootViewModel(defaults: defaults)
-        first.activeCaptureWorkflow = .meetings
+        first.activeCaptureWorkflow = SettingsCaptureWorkflow.visibleCases.last ?? .dictation
 
         let second = SettingsRootViewModel(defaults: defaults)
-        XCTAssertEqual(second.activeCaptureWorkflow, .meetings)
+        XCTAssertEqual(second.activeCaptureWorkflow, first.activeCaptureWorkflow)
     }
 
     func testEachCaptureWorkflowRoundTripsThroughPersistence() {
-        for workflow in SettingsCaptureWorkflow.allCases {
+        for workflow in SettingsCaptureWorkflow.visibleCases {
             let writer = SettingsRootViewModel(defaults: defaults)
             writer.activeCaptureWorkflow = workflow
 
             let reader = SettingsRootViewModel(defaults: defaults)
             XCTAssertEqual(reader.activeCaptureWorkflow, workflow, "Workflow \(workflow.rawValue) should round-trip")
+        }
+    }
+
+    func testHiddenCaptureWorkflowIsNotRestoredFromPersistence() {
+        defaults.set(
+            SettingsCaptureWorkflow.meetings.rawValue,
+            forKey: SettingsRootViewModel.lastCaptureWorkflowKey
+        )
+        let vm = SettingsRootViewModel(defaults: defaults)
+        if AppFeatures.meetingRecordingEnabled {
+            XCTAssertEqual(vm.activeCaptureWorkflow, .meetings)
+        } else {
+            XCTAssertEqual(vm.activeCaptureWorkflow, .default)
         }
     }
 
@@ -120,12 +144,22 @@ final class SettingsRootViewModelTests: XCTestCase {
         let vm = SettingsRootViewModel(defaults: defaults)
         vm.searchQuery = "ai"
 
-        vm.open(tab: .ai)
+        vm.open(tab: .system)
 
-        XCTAssertEqual(vm.activeTab, .ai)
+        XCTAssertEqual(vm.activeTab, .system)
         XCTAssertEqual(vm.searchQuery, "")
         XCTAssertFalse(vm.isSearching)
-        XCTAssertEqual(defaults.string(forKey: SettingsRootViewModel.lastViewedTabKey), SettingsTab.ai.rawValue)
+        XCTAssertEqual(defaults.string(forKey: SettingsRootViewModel.lastViewedTabKey), SettingsTab.system.rawValue)
+    }
+
+    func testOpenIgnoresHiddenTab() {
+        let vm = SettingsRootViewModel(defaults: defaults)
+        vm.open(tab: .ai)
+        if AppFeatures.aiFeaturesEnabled {
+            XCTAssertEqual(vm.activeTab, .ai)
+        } else {
+            XCTAssertEqual(vm.activeTab, .default)
+        }
     }
 
     func testWritingSameTabDoesNotChurnDefaults() {
