@@ -39,6 +39,9 @@ struct FeedbackCommand: AsyncParsableCommand {
     }
 
     func run() async throws {
+        guard AppFeatures.feedbackEnabled else {
+            throw ValidationError("Feedback is disabled in this build.")
+        }
         let systemInfo = SystemInfo.current
 
         let payload = FeedbackPayload(

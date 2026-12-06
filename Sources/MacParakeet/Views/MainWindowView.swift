@@ -53,7 +53,10 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     /// Transcript prompts are managed from Library and completed transcripts;
     /// Live Ask questions are managed from Meetings.
     static var configItems: [SidebarItem] {
-        var items: [SidebarItem] = [.vocabulary, .feedback, .settings]
+        var items: [SidebarItem] = [.vocabulary, .settings]
+        if AppFeatures.feedbackEnabled {
+            items.insert(.feedback, at: items.count - 1)
+        }
         if AppFeatures.transformsEnabled {
             items.insert(.transforms, at: 0)
         }
@@ -62,7 +65,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     /// Note: `.discover` is intentionally excluded from the arrays above.
     /// It renders as a pinned card below the sidebar list via `safeAreaInset`,
-    /// gated on the user preference `SettingsViewModel.showDiscover`.
+    /// gated on `AppFeatures.discoverEnabled` and the user preference
+    /// `SettingsViewModel.showDiscover`.
 }
 
 struct MainWindowView: View {
@@ -92,7 +96,7 @@ struct MainWindowView: View {
     let meetingSplitViewModel: MeetingSplitViewModel
     let meetingImportViewModel: MeetingImportViewModel
     let shareManagementViewModel: ShareManagementViewModel?
-    let updater: SPUUpdater
+    let updater: SPUUpdater?
     let onRecordMeeting: () -> Void
     let onOpenAskSource: (UUID) -> Void
     let onRecordMeetingFromWorkspace: () -> Void
@@ -124,7 +128,7 @@ struct MainWindowView: View {
                 .listStyle(.sidebar)
                 .tint(DesignSystem.Colors.accent)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if settingsViewModel.showDiscover {
+                    if AppFeatures.discoverEnabled && settingsViewModel.showDiscover {
                         DiscoverSidebarCard(
                             viewModel: discoverViewModel,
                             isSelected: state.selectedItem == .discover,

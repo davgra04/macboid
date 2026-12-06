@@ -128,11 +128,12 @@ final class SettingsSearchIndexTests: XCTestCase {
 
     func testDiscoverQueryFindsShowDiscoverSetting() {
         let results = SettingsSearchIndex.matches("discover")
-
-        XCTAssertTrue(
-            results.contains(where: { $0.id == "system.appearance.discover" }),
-            "Discover should land on the Show Discover appearance row"
-        )
+        let found = results.contains(where: { $0.id == "system.appearance.discover" })
+        if AppFeatures.discoverEnabled {
+            XCTAssertTrue(found, "Discover should land on the Show Discover appearance row")
+        } else {
+            XCTAssertFalse(found, "Discover search should stay hidden when Discover is disabled")
+        }
     }
 
     func testTitleMatches() {

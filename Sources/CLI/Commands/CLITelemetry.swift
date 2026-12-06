@@ -35,6 +35,10 @@ enum CLITelemetry {
     typealias EnvOverride = TelemetryPolicy.EnvOverride
 
     static func configureIfNeeded(env: [String: String] = ProcessInfo.processInfo.environment) {
+        guard AppFeatures.telemetryNetworkEnabled else {
+            Telemetry.configure(NoOpTelemetryService())
+            return
+        }
         switch decideOverride(env: env) {
         case .forceOff, .ciAutoDisable:
             Telemetry.configure(NoOpTelemetryService())

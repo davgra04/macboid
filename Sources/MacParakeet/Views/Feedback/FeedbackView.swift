@@ -32,7 +32,9 @@ struct FeedbackView: View {
         }
         .background(DesignSystem.Colors.background)
         .onAppear {
-            viewModel.configure(feedbackService: FeedbackService())
+            if AppFeatures.feedbackEnabled {
+                viewModel.configure(feedbackService: FeedbackService())
+            }
             viewModel.refreshDiagnosticLogStatus()
         }
     }

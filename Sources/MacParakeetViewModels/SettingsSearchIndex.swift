@@ -144,6 +144,15 @@ public enum SettingsSearchIndex {
         if !AppFeatures.meetingActivityDetectionEnabled {
             result = result.filter { $0.id != "meeting.activityDetection" }
         }
+        if !AppFeatures.discoverEnabled {
+            result.removeAll { $0.id == "system.appearance.discover" }
+        }
+        if !AppFeatures.sparkleUpdatesEnabled {
+            result.removeAll { $0.cardAnchor == "system.updates" }
+        }
+        if !AppFeatures.telemetryNetworkEnabled {
+            result.removeAll { $0.cardAnchor == "system.privacy" }
+        }
         if !voiceProfilesAvailable || !speakerDetectionEnabled {
             result.removeAll { $0.id == "meeting.rememberSpeakers" }
         }

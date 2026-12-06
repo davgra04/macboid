@@ -84,7 +84,7 @@ struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     @Bindable var llmSettingsViewModel: LLMSettingsViewModel
     @Bindable var voiceProfilesViewModel: VoiceProfilesViewModel
-    let updater: SPUUpdater
+    let updater: SPUUpdater?
     let transformHotkeys: [Prompt]
     let requestedTab: SettingsTab?
     let requestedAnchor: String?
@@ -122,7 +122,7 @@ struct SettingsView: View {
         viewModel: SettingsViewModel,
         llmSettingsViewModel: LLMSettingsViewModel,
         voiceProfilesViewModel: VoiceProfilesViewModel,
-        updater: SPUUpdater,
+        updater: SPUUpdater? = nil,
         transformHotkeys: [Prompt] = [],
         requestedTab: SettingsTab? = nil,
         requestedAnchor: String? = nil,
@@ -141,8 +141,10 @@ struct SettingsView: View {
         self.onRequestedTabConsumed = onRequestedTabConsumed
         self.onHotkeyRecordingStateChanged = onHotkeyRecordingStateChanged
         self._rootViewModel = State(initialValue: SettingsRootViewModel(initialTab: requestedTab))
-        self._automaticallyChecksForUpdates = State(initialValue: updater.automaticallyChecksForUpdates)
-        self._automaticallyDownloadsUpdates = State(initialValue: updater.automaticallyDownloadsUpdates)
+        self._automaticallyChecksForUpdates = State(
+            initialValue: updater?.automaticallyChecksForUpdates ?? false)
+        self._automaticallyDownloadsUpdates = State(
+            initialValue: updater?.automaticallyDownloadsUpdates ?? false)
     }
 
     var body: some View {
@@ -648,8 +650,12 @@ struct SettingsView: View {
             startupCard.id("system.startup")
             permissionsCard.id("system.permissions")
             storageCard.id("system.storage")
-            updatesCard.id("system.updates")
-            privacyCard.id("system.privacy")
+            if AppFeatures.sparkleUpdatesEnabled {
+                updatesCard.id("system.updates")
+            }
+            if AppFeatures.telemetryNetworkEnabled {
+                privacyCard.id("system.privacy")
+            }
             onboardingCard.id("system.onboarding")
             aboutCard.id("system.about")
             resetCleanupCard.id("system.reset")
@@ -731,13 +737,15 @@ struct SettingsView: View {
                     .accessibilityHint("Choose whether MacParakeet follows macOS or uses a fixed light or dark appearance.")
                 }
 
-                Divider()
+                if AppFeatures.discoverEnabled {
+                    Divider()
 
-                settingsToggleRow(
-                    title: "Show Discover in the sidebar",
-                    detail: "When off, the Discover card is hidden and its feed is not requested.",
-                    isOn: $viewModel.showDiscover
-                )
+                    settingsToggleRow(
+                        title: "Show Discover in the sidebar",
+                        detail: "When off, the Discover card is hidden and its feed is not requested.",
+                        isOn: $viewModel.showDiscover
+                    )
+                }
             }
         }
     }
@@ -3799,7 +3807,7 @@ struct SettingsView: View {
                 HStack {
                     Toggle("Automatically check for updates", isOn: $automaticallyChecksForUpdates)
                         .onChange(of: automaticallyChecksForUpdates) { _, newValue in
-                            updater.automaticallyChecksForUpdates = newValue
+                            updater?.automaticallyChecksForUpdates = newValue
                         }
                         .font(DesignSystem.Typography.body)
                 }
@@ -3807,7 +3815,7 @@ struct SettingsView: View {
                 HStack {
                     Toggle("Automatically download updates", isOn: $automaticallyDownloadsUpdates)
                         .onChange(of: automaticallyDownloadsUpdates) { _, newValue in
-                            updater.automaticallyDownloadsUpdates = newValue
+                            updater?.automaticallyDownloadsUpdates = newValue
                         }
                         .font(DesignSystem.Typography.body)
                         .disabled(!automaticallyChecksForUpdates)
@@ -3822,10 +3830,10 @@ struct SettingsView: View {
                     )
                     Spacer()
                     Button("Check for Updates...") {
-                        updater.checkForUpdates()
+                        updater?.checkForUpdates()
                     }
                     .parakeetAction(.primaryProminent)
-                    .disabled(!updater.canCheckForUpdates)
+                    .disabled(!(updater?.canCheckForUpdates ?? false))
                 }
             }
         }

@@ -97,7 +97,10 @@ final class MainWindowStateTests: XCTestCase {
 
     func testPromptsAreManagedInContextRatherThanFromTheSidebar() {
         XCTAssertNil(SidebarItem(rawValue: "Prompts"))
-        var expected: [SidebarItem] = [.vocabulary, .feedback, .settings]
+        var expected: [SidebarItem] = [.vocabulary, .settings]
+        if AppFeatures.feedbackEnabled {
+            expected.insert(.feedback, at: expected.count - 1)
+        }
         if AppFeatures.transformsEnabled {
             expected.insert(.transforms, at: 0)
         }

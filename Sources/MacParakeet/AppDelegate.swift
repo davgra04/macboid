@@ -17,19 +17,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     )
 
-    #if DEBUG
-    private lazy var updaterController: SPUStandardUpdaterController = SPUStandardUpdaterController(
-        startingUpdater: false,
-        updaterDelegate: sparkleUpdateGuard,
-        userDriverDelegate: nil
-    )
-    #else
-    private lazy var updaterController: SPUStandardUpdaterController = SPUStandardUpdaterController(
-        startingUpdater: true,
-        updaterDelegate: sparkleUpdateGuard,
-        userDriverDelegate: nil
-    )
-    #endif
+    private lazy var updaterController: SPUStandardUpdaterController? = {
+        guard AppFeatures.sparkleUpdatesEnabled else { return nil }
+        #if DEBUG
+        let startingUpdater = false
+        #else
+        let startingUpdater = true
+        #endif
+        return SPUStandardUpdaterController(
+            startingUpdater: startingUpdater,
+            updaterDelegate: sparkleUpdateGuard,
+            userDriverDelegate: nil
+        )
+    }()
 
     // MARK: - Runtime Services
 
@@ -896,6 +896,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setupDiscoverContent() {
+        guard AppFeatures.discoverEnabled else {
+            discoverViewModel.cancelDiscover()
+            if mainWindowState.selectedItem == .discover {
+                mainWindowState.selectedItem = .dictations
+            }
+            return
+        }
         // Respect the user preference before touching the network. When
         // Discover is hidden the feed is neither loaded nor fetched, so the
         // app makes no request to the Discover endpoint at launch.

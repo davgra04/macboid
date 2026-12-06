@@ -4,6 +4,9 @@ MEMORY.md
 # Private journal (telemetry analyses, postmortems, field notes — agent-only)
 journal/
 
+# Local working logbook (topic notes; never commit)
+logbook/
+
 # Claude Code
 .claude/
 

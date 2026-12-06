@@ -73,7 +73,7 @@ final class AppEnvironment {
     let entitlementsService: EntitlementsService
     let launchAtLoginService: LaunchAtLoginService
     let checkoutURL: URL?
-    let telemetryService: TelemetryService
+    let telemetryService: any TelemetryServiceProtocol
     let llmClient: RoutingLLMClient
     let llmConfigStore: LLMConfigStore
     let llmService: LLMService
@@ -447,13 +447,20 @@ final class AppEnvironment {
             failedDictationAudioDirectory: URL(fileURLWithPath: AppPaths.dictationsDir, isDirectory: true)
         )
 
-        let telemetry = TelemetryService()
-        telemetryService = telemetry
-        Telemetry.configure(telemetry)
-        Telemetry.send(.appLaunched)
-        Task {
-            await CrashReporter.sendPendingReport(via: telemetry)
+        let telemetry: any TelemetryServiceProtocol
+        if AppFeatures.telemetryNetworkEnabled {
+            let live = TelemetryService()
+            telemetry = live
+            Telemetry.configure(live)
+            Telemetry.send(.appLaunched)
+            Task {
+                await CrashReporter.sendPendingReport(via: live)
+            }
+        } else {
+            telemetry = NoOpTelemetryService()
+            Telemetry.configure(telemetry)
         }
+        telemetryService = telemetry
 
         transcriptionService = TranscriptionService(
             audioProcessor: audioProcessor,

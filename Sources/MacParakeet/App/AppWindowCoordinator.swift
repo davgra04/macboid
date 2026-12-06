@@ -69,7 +69,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
     private let meetingSplitViewModel: MeetingSplitViewModel
     private let meetingImportViewModel: MeetingImportViewModel
     private let shareManagementViewModel: ShareManagementViewModel?
-    private let updaterController: SPUStandardUpdaterController
+    private let updaterController: SPUStandardUpdaterController?
     private let onRecordMeeting: () -> Void
     private let onOpenAskSource: (UUID) -> Void
     private let onRecordMeetingFromWorkspace: () -> Void
@@ -104,7 +104,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
         meetingSplitViewModel: MeetingSplitViewModel,
         meetingImportViewModel: MeetingImportViewModel,
         shareManagementViewModel: ShareManagementViewModel? = nil,
-        updaterController: SPUStandardUpdaterController,
+        updaterController: SPUStandardUpdaterController?,
         onRecordMeeting: @escaping () -> Void,
         onOpenAskSource: @escaping (UUID) -> Void,
         onRecordMeetingFromWorkspace: @escaping () -> Void,
@@ -253,7 +253,7 @@ final class AppWindowCoordinator: NSObject, NSWindowDelegate {
             meetingSplitViewModel: meetingSplitViewModel,
             meetingImportViewModel: meetingImportViewModel,
             shareManagementViewModel: shareManagementViewModel,
-            updater: updaterController.updater,
+            updater: updaterController?.updater,
             onRecordMeeting: onRecordMeeting,
             onOpenAskSource: onOpenAskSource,
             onRecordMeetingFromWorkspace: onRecordMeetingFromWorkspace,

@@ -14,6 +14,12 @@ final class MainWindowState {
             if selectedItem == .ask, !askWorkspaceAvailable {
                 selectedItem = .library
             }
+            if selectedItem == .discover, !AppFeatures.discoverEnabled {
+                selectedItem = .dictations
+            }
+            if selectedItem == .feedback, !AppFeatures.feedbackEnabled {
+                selectedItem = .settings
+            }
             if selectedItem != oldValue {
                 navigationRevision &+= 1
             }
