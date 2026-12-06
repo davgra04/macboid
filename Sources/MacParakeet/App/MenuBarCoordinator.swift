@@ -47,7 +47,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
     private let onOpenLiveMeetingPanel: () -> Void
     private let onQuit: () -> Void
     private let onShowAboutPanel: () -> Void
-    var onVoiceControl: (() -> Void)?
     var onInteractionBusy: (() -> Void)?
 
     private var statusItem: NSStatusItem?
@@ -218,9 +217,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         )
         captureMenu.addItem(startDictationItem)
         startDictationMenuItem = startDictationItem
-        if AppFeatures.isVoiceControlAvailable() {
-            captureMenu.addItem(makeMenuItem(title: "Voice Control…", action: #selector(openVoiceControl), key: ""))
-        }
         if AppFeatures.meetingRecordingEnabled {
             let recordMeetingItem = makeMenuItem(
                 title: "Start Recording",
@@ -334,9 +330,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
-        if AppFeatures.isVoiceControlAvailable() {
-            menu.addItem(makeMenuItem(title: "Voice Control…", action: #selector(openVoiceControl), key: ""))
-        }
         let pasteItem = NSMenuItem(
             title: "Paste Last Dictation",
             action: #selector(pasteLastDictation),
@@ -538,8 +531,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         guard let url = URL(string: raw) else { return }
         NSWorkspace.shared.open(url)
     }
-
-    @objc private func openVoiceControl() { onVoiceControl?() }
 
     @objc private func pasteLastDictation() {
         guard let env = environmentProvider() else { return }

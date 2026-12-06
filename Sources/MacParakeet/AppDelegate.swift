@@ -734,7 +734,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             )
             voiceControlCoordinator = control
-            menuBarCoordinator.onVoiceControl = { [weak control] in control?.show() }
             menuBarCoordinator.onInteractionBusy = { [weak control] in control?.explainInteractionBusy() }
             dictationFlowCoordinator?.onInteractionBusy = { [weak control] in control?.explainInteractionBusy() }
             control.installHotkey()

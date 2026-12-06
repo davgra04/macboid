@@ -178,9 +178,7 @@ struct SettingsView: View {
                     case .engine:
                         engineTabContent
                     case .ai:
-                        if AppFeatures.aiFeaturesEnabled {
-                            aiTabContent
-                        }
+                        EmptyView()
                     case .system:
                         systemTabContent
                     }
@@ -283,10 +281,6 @@ struct SettingsView: View {
             enginesModelsCardStatus,
         ]) {
             badges[.engine] = badge
-        }
-
-        if let badge = Self.attentionBadge(for: [aiProviderCardStatus]) {
-            badges[.ai] = badge
         }
 
         if let badge = Self.attentionBadge(for: [permissionsCardStatus]) {
@@ -616,16 +610,6 @@ struct SettingsView: View {
             return "Switching back to Parakeet reloads the speech engine. Dictation, file transcription, and meetings pause until the switch finishes."
         case .cohere:
             return "Cohere is a local batch engine. It records first and transcribes after you stop, with no live preview, word timestamps, speaker labels, or auto language detection. Dictation, file transcription, and meetings pause until the switch finishes."
-        }
-    }
-
-    /// AI tab — optional setup for summaries, chat, prompt actions, and Ask.
-    /// The card body owns the guided local/API/CLI paths. The tab badge stays
-    /// quiet unless a real connection test fails; AI is opt-in and should not
-    /// create speculative warnings.
-    private var aiTabContent: some View {
-        scrollableTabBody {
-            aiProviderCard.id("ai.provider")
         }
     }
 
@@ -1090,23 +1074,8 @@ struct SettingsView: View {
                     rowText(title: "Additional shortcuts", detail: additionalShortcutsDetail)
                 }
 
-                if AppFeatures.aiFeaturesEnabled {
-                    Divider()
-
-                    transcriptionHotkeyRow(
-                        title: "AI-polished dictation",
-                        detail: aiPolishHotkeyDetail,
-                        surface: .dictationAIPolish,
-                        trigger: $viewModel.dictationAIPolishHotkeyTrigger,
-                        setupAction: llmSettingsViewModel.isAIFormatterAvailable
-                            ? nil
-                            : ("Set up AI", { openRequestedSettingsDestination(tab: .ai, anchor: "ai.provider") })
-                    )
-                }
-
                 if !viewModel.hotkeyTrigger.isDisabled
                     || !viewModel.pushToTalkHotkeyTrigger.isDisabled
-                    || (AppFeatures.aiFeaturesEnabled && !viewModel.dictationAIPolishHotkeyTrigger.isDisabled)
                 {
                     Divider()
 
@@ -1319,14 +1288,6 @@ struct SettingsView: View {
         )
     }
 
-    /// The AI polish shortcut still dictates without a saved AI provider, but
-    /// formatting is skipped, so the row states which case applies.
-    private var aiPolishHotkeyDetail: String {
-        llmSettingsViewModel.isAIFormatterAvailable
-            ? "Tap to start and stop. Formats this dictation with AI before pasting, even when AI formatting for dictation is off."
-            : "Needs an AI provider to format your dictation. Until one is set up, this shortcut pastes plain, unformatted text."
-    }
-
     private func transcriptionHotkeyRow(
         title: String,
         detail: String,
@@ -1426,32 +1387,6 @@ struct SettingsView: View {
                 .font(DesignSystem.Typography.micro)
         }
         .foregroundStyle(DesignSystem.Colors.errorRed)
-    }
-
-    // MARK: - AI Provider
-
-    private var aiProviderCard: some View {
-        SettingsCard(
-            title: "AI Setup",
-            subtitle: "Optional. Powers summaries, chat, meeting Ask, and Transforms.",
-            icon: "brain",
-            status: aiProviderCardStatus
-        ) {
-            LLMSettingsView(viewModel: llmSettingsViewModel)
-        }
-    }
-
-    /// Reflect the same saved-versus-draft status as the AI settings body.
-    /// AI remains opt-in, so a missing configuration is never required.
-    private var aiProviderCardStatus: SettingsCardStatus? {
-        switch llmSettingsViewModel.setupStatus {
-        case .cannotConnect:
-            return SettingsCardStatus(.recommended, label: "Last test failed")
-        case .ready:
-            return SettingsCardStatus(.ok, label: "Ready")
-        case .setUpNeeded:
-            return nil
-        }
     }
 
     // MARK: - Storage
@@ -3535,22 +3470,6 @@ struct SettingsView: View {
                 )
             }
 
-            if (!viewModel.pushToTalkHotkeyTrigger.isDisabled || !viewModel.hotkeyTrigger.isDisabled)
-                && !viewModel.dictationAIPolishHotkeyTrigger.isDisabled
-            {
-                Divider()
-                    .padding(.leading, 108)
-            }
-
-            if !viewModel.dictationAIPolishHotkeyTrigger.isDisabled {
-                modeShortcutRow(
-                    keys: [viewModel.dictationAIPolishHotkeyTrigger.shortSymbol],
-                    separator: nil,
-                    verb: "Tap",
-                    action: "AI polish",
-                    detail: "Cleans this dictation"
-                )
-            }
         }
         .padding(DesignSystem.Spacing.sm)
         .background(

@@ -36,7 +36,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 struct MainWindowView: View {
     @Bindable var state: MainWindowState
     @State private var showGlobalCancelConfirmation = false
-    @State private var showingPromptLibrary = false
 
     let transcriptionViewModel: TranscriptionViewModel
     let historyViewModel: DictationHistoryViewModel
@@ -126,18 +125,6 @@ struct MainWindowView: View {
             minHeight: DesignSystem.Layout.windowMinHeight
         )
         .environment(\.shareManagement, shareManagementViewModel)
-        // Presented from the window root, not the Library list: a finishing
-        // transcription or menu navigation replaces the list while the sheet
-        // may hold an unsaved prompt edit.
-        .sheet(
-            isPresented: $showingPromptLibrary,
-            onDismiss: {
-                promptsViewModel.editingPrompt = nil
-                promptResultsViewModel.loadVisiblePrompts()
-            }
-        ) {
-            PromptLibraryView(viewModel: promptsViewModel)
-        }
         .sheet(item: Binding(get: { shareManagementViewModel?.draft }, set: { shareManagementViewModel?.draft = $0 })) {
             draft in
             if let sharing = shareManagementViewModel {
