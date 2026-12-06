@@ -113,7 +113,6 @@ struct SettingsView: View {
     @State private var pendingModelDeletion: PendingModelDeletion?
     @State private var pendingMeetingAudioRetention: PendingMeetingAudioRetention?
     @State private var coherePolicyRelaunchInFlight = false
-    @State private var showVoiceProfiles = false
     /// Owned by this view rather than the app: the sheet is the only consumer,
     /// and it reloads from the store each time it opens.
     @State private var advancedTranscriptionExpanded = false
@@ -210,15 +209,6 @@ struct SettingsView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             viewModel.engine.refreshSpeechEngineSwitchAvailability()
-            guard AppFeatures.calendarEnabled,
-                rootViewModel.activeTab == .capture,
-                displayedCaptureWorkflow == .meetings,
-                !rootViewModel.isSearching
-            else { return }
-            Task {
-                await viewModel.refreshCalendarAccess()
-                await viewModel.refreshCalendarNotificationAuthorization()
-            }
         }
         .onAppear {
             if requestedTab != nil || requestedAnchor != nil {
@@ -279,14 +269,11 @@ struct SettingsView: View {
     private var tabBadges: [SettingsTab: SettingsStatusChip.Status] {
         var badges: [SettingsTab: SettingsStatusChip.Status] = [:]
 
-        var captureStatuses: [SettingsCardStatus?] = [
+        let captureStatuses: [SettingsCardStatus?] = [
             viewModel.microphoneGranted
                 ? SettingsCardStatus(.ok, label: "Granted")
                 : SettingsCardStatus(.required, label: "Permission required")
         ]
-        if AppFeatures.meetingRecordingEnabled {
-            captureStatuses.append(meetingRecordingCardStatus)
-        }
         if let badge = Self.attentionBadge(for: captureStatuses) {
             badges[.capture] = badge
         }
@@ -411,9 +398,7 @@ struct SettingsView: View {
                 case .transcription:
                     transcriptionCard.id("transcription")
                 case .meetings:
-                    if AppFeatures.meetingRecordingEnabled {
-                        meetingRecordingCard.id("meeting")
-                    }
+                    EmptyView()
                 }
             }
             .animation(DesignSystem.Animation.contentSwap, value: rootViewModel.activeCaptureWorkflow)
@@ -1317,360 +1302,6 @@ struct SettingsView: View {
 
     // MARK: - Transcription
 
-    private var meetingRecordingCard: some View {
-        SettingsCard(
-            title: "Meeting Recording",
-            subtitle: "Dedicated controls for meeting audio capture.",
-            icon: "record.circle",
-            status: meetingRecordingCardStatus
-        ) {
-            VStack(spacing: DesignSystem.Spacing.md) {
-                HStack(alignment: .center) {
-                    rowText(
-                        title: "Meeting hotkey",
-                        detail: "Global shortcut that immediately starts or stops meeting recording."
-                    )
-                    Spacer(minLength: DesignSystem.Spacing.md)
-                    VStack(alignment: .trailing, spacing: 4) {
-                        HotkeyRecorderView(
-                            trigger: $viewModel.meetingHotkeyTrigger,
-                            defaultTrigger: .defaultMeetingRecording,
-                            additionalValidation: { candidate in
-                                meetingHotkeyValidation(for: candidate)
-                            },
-                            onRecordingStateChanged: onHotkeyRecordingStateChanged
-                        )
-
-                        if let conflict = meetingHotkeyConflictMessage(for: viewModel.meetingHotkeyTrigger) {
-                            hotkeyConflictText(conflict)
-                        }
-                    }
-                }
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Show floating meeting controls",
-                    detail: "Shows the small recording pill while a meeting is active. Turn this off to control recording from the menu bar, hotkey, or Meetings tab.",
-                    isOn: $viewModel.showMeetingRecordingPill
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Open app when meeting ends",
-                    detail: "Brings MacParakeet forward showing the transcript when a recording finishes. Turn this off to keep working — the meeting saves to your library in the background.",
-                    isOn: $viewModel.openAppAfterMeetingEnd
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Notify when transcript is ready",
-                    detail: "Plays a chime and shows a notification when a meeting finishes transcribing in the background. Applies only when Open app when meeting ends is off.",
-                    isOn: $viewModel.notifyOnMeetingEnd
-                )
-                .disabled(viewModel.openAppAfterMeetingEnd)
-
-                Divider()
-
-                HStack(alignment: .center) {
-                    rowText(
-                        title: "Audio sources",
-                        detail: viewModel.meetingAudioSourceMode.detail
-                    )
-                    Spacer(minLength: DesignSystem.Spacing.md)
-                    Picker("Audio sources", selection: $viewModel.meetingAudioSourceMode) {
-                        ForEach(MeetingAudioSourceMode.allCases, id: \.self) { mode in
-                            Text(mode.displayTitle).tag(mode)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(minWidth: 220, idealWidth: 260, maxWidth: 320)
-                }
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Allow recording control from links",
-                    detail: "Let links start, stop, pause, or resume meetings. Any app or website can send these links while enabled. Only enable this for automations you trust.",
-                    isOn: $viewModel.meetingURLControlEnabled
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Start meetings muted",
-                    detail: "Begin recording with your microphone off. Unmute from the meeting panel when you want to speak. System-audio-only capture ignores this. Changes apply to your next recording.",
-                    isOn: $viewModel.startMeetingsMuted
-                )
-                .disabled(!viewModel.meetingAudioSourceMode.capturesMicrophone)
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Live transcription during recording",
-                    detail: "Show a transcript as you record. Turn off to reduce processing during meetings; "
-                        + "the full transcript is still created after you stop. Changes apply to your next recording.",
-                    isOn: $viewModel.meetingLiveTranscriptionEnabled
-                )
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Speaker detection",
-                    detail: AppFeatures.isVoiceProfilesAvailable()
-                        ? "Split captured system audio into other speakers after recording when audio is clear."
-                        : "Automatically label up to eight other speakers in system audio after recording. "
-                            + "Your microphone stays labeled Me.",
-                    isOn: $viewModel.meetingSpeakerDiarization
-                )
-
-                // The toggle is gated twice over — the feature must be
-                // available, and speaker detection on, since without clusters
-                // there is nothing to remember.
-                if AppFeatures.isVoiceProfilesAvailable(), viewModel.meetingSpeakerDiarization {
-                    rememberSpeakersRow
-                }
-
-                // The management row answers to the flag *or* to voices being
-                // stored. A build where the flag is off can still be sitting on
-                // voices enrolled while it was on — a DEBUG session with
-                // `--enable-voice-profiles`, then a normal launch — and
-                // biometric data with no way to delete it is the one outcome
-                // this feature must never produce. Someone with neither sees no
-                // administration row for a feature they do not have.
-                if AppFeatures.isVoiceProfilesAvailable()
-                    || voiceProfilesViewModel.hasEnrolledVoices
-                {
-                    voiceProfilesManagementRow
-                }
-
-                Divider()
-
-                settingsToggleRow(
-                    title: "Also save meetings to a folder",
-                    detail: "MacParakeet always keeps the complete meeting in its library. Turn this on to also save a copy, in the format you choose, to a folder.",
-                    isOn: $viewModel.meetingAutoSave
-                )
-
-                if viewModel.meetingAutoSave {
-                    meetingAutoSaveOptionsView
-                }
-
-                // Recording reminders, calendar start, and activity stop share
-                // a subsection. Each feature flag independently exposes it.
-                if AppFeatures.calendarEnabled || AppFeatures.meetingAutoStopEnabled
-                    || AppFeatures.meetingActivityDetectionEnabled
-                {
-                    Divider()
-
-                    meetingAutomationSection
-                }
-
-                if viewModel.pendingMeetingRecoveryCount > 0 {
-                    Divider()
-
-                    HStack(alignment: .center) {
-                        rowText(
-                            title: "Pending recovery",
-                            detail: "\(viewModel.pendingMeetingRecoveryCount) partial recording\(viewModel.pendingMeetingRecoveryCount == 1 ? "" : "s")"
-                        )
-                        Spacer(minLength: DesignSystem.Spacing.md)
-                        Button {
-                            viewModel.requestPendingMeetingRecovery()
-                        } label: {
-                            Label("Recover", systemImage: "arrow.clockwise")
-                        }
-                        .parakeetAction(.secondary)
-                    }
-                }
-            }
-        }
-    }
-
-    /// Header status chip for the Meeting Recording card. Surfaces the
-    /// screen-recording-permission state only when the selected meeting source
-    /// mode captures system audio.
-    private var meetingRecordingCardStatus: SettingsCardStatus? {
-        SettingsStatusRules.meetingRecordingCardStatus(
-            meetingRecordingEnabled: AppFeatures.meetingRecordingEnabled,
-            screenRecordingGranted: viewModel.screenRecordingGranted,
-            meetingAudioSourceMode: viewModel.meetingAudioSourceMode
-        )
-    }
-
-    /// Independent meeting reminders and automation controls: prompt-only
-    /// activity detection (ADR-024), calendar start (ADR-017), and activity
-    /// stop (ADR-023). Any enabled feature flag renders this subsection.
-    private var meetingAutomationSection: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
-            HStack(spacing: 6) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Text("Reminders and automation")
-                    .font(DesignSystem.Typography.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-
-            if AppFeatures.meetingActivityDetectionEnabled {
-                settingsToggleRow(
-                    title: "Remind me to record meetings",
-                    detail:
-                        "Offers to record calls in supported meeting apps and Google Meet, Zoom, or Teams browser tabs. Browser detection uses Accessibility access. Recording starts only when you choose Record.",
-                    isBeta: true,
-                    isOn: Binding(
-                        get: { viewModel.meetingActivityDetectionMode != .off },
-                        set: { viewModel.meetingActivityDetectionMode = $0 ? .prompt : .off }
-                    )
-                )
-            }
-
-            if AppFeatures.calendarEnabled {
-                if AppFeatures.meetingActivityDetectionEnabled { Divider() }
-                CalendarSettingsView(viewModel: viewModel)
-            }
-
-            if AppFeatures.meetingAutoStopEnabled {
-                if AppFeatures.calendarEnabled || AppFeatures.meetingActivityDetectionEnabled {
-                    Divider()
-                }
-
-                settingsToggleRow(
-                    title: "Stop recording automatically",
-                    detail: "Stops when the meeting app quits, or when both your microphone and system audio stay quiet for a few minutes. A countdown lets you keep recording.",
-                    isBeta: true,
-                    isOn: $viewModel.meetingAutoStopEnabled
-                )
-            }
-        }
-    }
-
-    /// The switch reports intent rather than owning the value: turning it on
-    /// has to pass through consent, so the view model decides whether the
-    /// preference actually moves.
-    private var rememberSpeakersRow: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Divider()
-
-            settingsToggleRow(
-                title: "Remember speakers",
-                detail: "Suggest a name in later meetings once you have named someone. Suggestions always need your confirmation, and voice samples never leave this Mac.",
-                isBeta: true,
-                isOn: Binding(
-                    get: { viewModel.rememberSpeakers },
-                    set: { viewModel.requestRememberSpeakers($0) }
-                )
-            )
-
-            if viewModel.rememberSpeakers, let acknowledgedAt = viewModel.voiceprintConsentAcknowledgedAt {
-                HStack(spacing: DesignSystem.Spacing.sm) {
-                    Text("Permission confirmed \(acknowledgedAt.formatted(date: .abbreviated, time: .shortened)).")
-                        .font(DesignSystem.Typography.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Withdraw") { viewModel.withdrawVoiceprintConsent() }
-                        .parakeetAction(.secondary)
-                }
-            }
-
-        }
-        .sheet(isPresented: $viewModel.isRequestingVoiceprintConsent) {
-            VoiceProfileConsentSheet(viewModel: viewModel)
-        }
-    }
-
-    /// Outside every preference check. Voices stored before the user turned
-    /// anything off are still on disk, and this is the only screen that can
-    /// show or remove one of them.
-    private var voiceProfilesManagementRow: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Divider()
-
-            HStack(spacing: DesignSystem.Spacing.sm) {
-                rowText(
-                    title: "Voice profiles",
-                    detail: "See and delete the voices saved on this Mac."
-                )
-                Spacer(minLength: DesignSystem.Spacing.md)
-                Button("Manage…") { showVoiceProfiles = true }
-                    .parakeetAction(.secondary)
-            }
-        }
-        // Cleared on dismissal: the view model is shared with the Reset &
-        // Cleanup card, so a rename failure raised inside the sheet would
-        // otherwise reappear under "Delete data", attributed to a destructive
-        // action the user never took.
-        .sheet(isPresented: $showVoiceProfiles, onDismiss: { voiceProfilesViewModel.clearError() }) {
-            VoiceProfilesSheet(viewModel: voiceProfilesViewModel)
-        }
-    }
-
-    private var meetingAutoSaveOptionsView: some View {
-        VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
-            Text("Each complete meeting, including its transcript, notes, details, AI results, and any saved audio, stays in \(meetingArtifactsDisplayPath). After each meeting, a copy in the selected format is also saved to the folder below.")
-                .font(DesignSystem.Typography.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            autoSaveOptions(
-                format: $viewModel.meetingAutoSaveFormat,
-                folderPath: viewModel.meetingAutoSaveFolderPath,
-                formatDetail: "File format also saved to the selected folder.",
-                panelMessage: "Select a folder for auto-saved meetings",
-                resetHelp: "Reset to the default folder (~/Documents/MacParakeet/Meetings)",
-                warning: viewModel.meetingAutoSaveFolderWarning,
-                onChooseFolder: { url in
-                    Task { await viewModel.chooseMeetingAutoSaveFolder(url: url) }
-                },
-                onResetFolder: {
-                    Task { await viewModel.resetMeetingAutoSaveFolder() }
-                }
-            )
-
-            if viewModel.meetingAutoSaveFormat == .txt || viewModel.meetingAutoSaveFormat == .md {
-                VStack(spacing: DesignSystem.Spacing.sm) {
-                    settingsToggleRow(
-                        title: "Include timestamps",
-                        detail: "Add one timestamp at the start of each reading paragraph.",
-                        isOn: $viewModel.meetingAutoSaveIncludeTimestamps
-                    )
-
-                    Divider()
-
-                    settingsToggleRow(
-                        title: "Include speaker labels",
-                        detail: "Show speaker names when meeting speaker information is available.",
-                        isOn: $viewModel.meetingAutoSaveIncludeSpeakerLabels
-                    )
-
-                    Divider()
-
-                    settingsToggleRow(
-                        title: "Include meeting details",
-                        detail: "Add the title, duration, and other available transcript details.",
-                        isOn: $viewModel.meetingAutoSaveIncludeMetadata
-                    )
-                }
-                .padding(DesignSystem.Spacing.sm)
-                .background(
-                    RoundedRectangle(cornerRadius: DesignSystem.Layout.rowCornerRadius)
-                        .fill(DesignSystem.Colors.surfaceElevated)
-                )
-            }
-        }
-        .task {
-            await viewModel.refreshMeetingAutoSaveFolderStatus()
-        }
-    }
-
-    private var meetingArtifactsDisplayPath: String {
-        (AppPaths.meetingRecordingsDir as NSString).abbreviatingWithTildeInPath
-    }
-
     private var transcriptionCard: some View {
         settingsCard(
             title: "Transcription",
@@ -1837,14 +1468,6 @@ struct SettingsView: View {
         )
     }
 
-    private func meetingHotkeyValidation(for candidate: HotkeyTrigger) -> HotkeyTrigger.ValidationResult {
-        HotkeyConflictPolicy.settingsValidation(
-            candidate: candidate,
-            surface: .meetingRecording,
-            snapshot: hotkeyConflictSnapshot
-        )
-    }
-
     private func dictationHotkeyConflictMessage(for trigger: HotkeyTrigger) -> String? {
         HotkeyConflictPolicy.settingsConflictMessage(
             for: trigger,
@@ -1857,14 +1480,6 @@ struct SettingsView: View {
         HotkeyConflictPolicy.settingsConflictMessage(
             for: trigger,
             surface: .pushToTalk,
-            snapshot: hotkeyConflictSnapshot
-        )
-    }
-
-    private func meetingHotkeyConflictMessage(for trigger: HotkeyTrigger) -> String? {
-        HotkeyConflictPolicy.settingsConflictMessage(
-            for: trigger,
-            surface: .meetingRecording,
             snapshot: hotkeyConflictSnapshot
         )
     }
