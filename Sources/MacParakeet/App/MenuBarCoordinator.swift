@@ -45,27 +45,16 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
     private let onStartDictation: () -> Void
     private let onToggleMeetingRecording: () -> Void
     private let onOpenLiveMeetingPanel: () -> Void
-    private let onCreateTransform: () -> Void
     private let onQuit: () -> Void
     private let onShowAboutPanel: () -> Void
-    var onPrepareMenuBarTransforms: ((SelectionCaptureTarget?) -> Void)?
-    var onRunMenuBarTransform: ((UUID) -> Void)?
-    var menuBarTransformsProvider: (() -> [MenuBarTransformListing])?
     var onVoiceControl: (() -> Void)?
     var onInteractionBusy: (() -> Void)?
 
     private var statusItem: NSStatusItem?
-    private var statusItemMouseDownMonitor: Any?
-    private var stagedFrontmostApplication: SelectionCaptureTarget?
-    private var didStageFrontmostApplication = false
     private var statusItemState = MenuBarStatusItemState()
     private var startDictationMenuItem: NSMenuItem?
-    private var createTransformMenuItem: NSMenuItem?
     private var pasteLastMenuItem: NSMenuItem?
     private var recentDictationsMenuItem: NSMenuItem?
-    private var pasteLastTransformMenuItem: NSMenuItem?
-    private var recentTransformsMenuItem: NSMenuItem?
-    private var runTransformsMenuItem: NSMenuItem?
     private var recordMeetingMenuItems: [NSMenuItem] = []
     private var openLiveMeetingPanelMenuItem: NSMenuItem?
     private var hotkeyMenuItem: NSMenuItem?
@@ -94,7 +83,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         onStartDictation: @escaping () -> Void,
         onToggleMeetingRecording: @escaping () -> Void,
         onOpenLiveMeetingPanel: @escaping () -> Void,
-        onCreateTransform: @escaping () -> Void,
         onQuit: @escaping () -> Void,
         onShowAboutPanel: @escaping () -> Void
     ) {
@@ -111,7 +99,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         self.onStartDictation = onStartDictation
         self.onToggleMeetingRecording = onToggleMeetingRecording
         self.onOpenLiveMeetingPanel = onOpenLiveMeetingPanel
-        self.onCreateTransform = onCreateTransform
         self.onQuit = onQuit
         self.onShowAboutPanel = onShowAboutPanel
     }
@@ -244,16 +231,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
             captureMenu.addItem(recordMeetingItem)
             recordMeetingMenuItems.append(recordMeetingItem)
         }
-        if AppFeatures.transformsEnabled {
-            captureMenu.addItem(NSMenuItem.separator())
-            let createTransformItem = makeMenuItem(
-                title: "New Transform",
-                action: #selector(createTransformFromMenu),
-                key: ""
-            )
-            captureMenu.addItem(createTransformItem)
-            createTransformMenuItem = createTransformItem
-        }
         captureMenuItem.submenu = captureMenu
         mainMenu.addItem(captureMenuItem)
 
@@ -274,9 +251,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         goMenu.addItem(makeMenuItem(title: "Dictations", action: #selector(showDictations), key: ""))
         goMenu.addItem(NSMenuItem.separator())
         goMenu.addItem(makeMenuItem(title: "Vocabulary", action: #selector(showVocabulary), key: ""))
-        if AppFeatures.transformsEnabled {
-            goMenu.addItem(makeMenuItem(title: "Transforms", action: #selector(showTransforms), key: ""))
-        }
         goMenu.addItem(makeMenuItem(title: "Settings...", action: #selector(showSettingsWindow), key: ""))
         goMenuItem.submenu = goMenu
         mainMenu.addItem(goMenuItem)
@@ -383,38 +357,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         menu.addItem(recentItem)
         recentDictationsMenuItem = recentItem
 
-        if AppFeatures.transformsEnabled {
-            let runTransformsItem = NSMenuItem(
-                title: "Transforms",
-                action: nil,
-                keyEquivalent: ""
-            )
-            runTransformsItem.submenu = NSMenu()
-            menu.addItem(runTransformsItem)
-            runTransformsMenuItem = runTransformsItem
-
-            let pasteTransformItem = NSMenuItem(
-                title: "Paste Last Transform",
-                action: #selector(pasteLastTransform),
-                keyEquivalent: ""
-            )
-            pasteTransformItem.isEnabled = false
-            pasteTransformItem.isHidden = true
-            pasteTransformItem.target = self
-            menu.addItem(pasteTransformItem)
-            pasteLastTransformMenuItem = pasteTransformItem
-
-            let recentTransformsItem = NSMenuItem(
-                title: "Recent Transforms",
-                action: nil,
-                keyEquivalent: ""
-            )
-            recentTransformsItem.submenu = NSMenu()
-            recentTransformsItem.isHidden = true
-            menu.addItem(recentTransformsItem)
-            recentTransformsMenuItem = recentTransformsItem
-        }
-
         if AppFeatures.meetingRecordingEnabled {
             let recordMeetingItem = NSMenuItem(
                 title: "Start Recording",
@@ -493,40 +435,11 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         menu.addItem(quitItem)
 
         statusItem.menu = menu
-        // The menu can activate this app before menuWillOpen. Stage the app
-        // seen on the status-button click, and fail closed if no click was seen.
-        statusItemMouseDownMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: [.leftMouseDown, .rightMouseDown]
-        ) { [weak self] event in
-            guard let self,
-                let button = self.statusItem?.button,
-                let window = button.window,
-                event.window === window,
-                button.bounds.contains(button.convert(event.locationInWindow, from: nil))
-            else { return event }
-
-            let frontmost = NSWorkspace.shared.frontmostApplication
-            self.stagedFrontmostApplication = frontmost.flatMap { app in
-                guard let bundleIdentifier = app.bundleIdentifier else { return nil }
-                return SelectionCaptureTarget(
-                    processIdentifier: app.processIdentifier,
-                    bundleIdentifier: bundleIdentifier,
-                    localizedName: app.localizedName
-                )
-            }
-            self.didStageFrontmostApplication = true
-            return event
-        }
         return true
     }
 
     private func removeMenuBarIcon() {
         guard let statusItem else { return }
-        if let statusItemMouseDownMonitor {
-            NSEvent.removeMonitor(statusItemMouseDownMonitor)
-            self.statusItemMouseDownMonitor = nil
-        }
-        clearStagedFrontmostApplication()
 
         if let menu = statusItem.menu {
             recordMeetingMenuItems.removeAll { $0.menu === menu }
@@ -537,9 +450,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         self.statusItem = nil
         pasteLastMenuItem = nil
         recentDictationsMenuItem = nil
-        pasteLastTransformMenuItem = nil
-        recentTransformsMenuItem = nil
-        runTransformsMenuItem = nil
         openLiveMeetingPanelMenuItem = nil
         hotkeyMenuItem = nil
         cohereLanguageMenuItem = nil
@@ -603,17 +513,8 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         navigate(to: .vocabulary)
     }
 
-    @objc private func showTransforms() {
-        navigate(to: .transforms)
-    }
-
     @objc private func startDictationFromMenu() {
         onStartDictation()
-    }
-
-    @objc private func createTransformFromMenu() {
-        onCreateTransform()
-        onOpenMainWindow()
     }
 
     @objc private func openHelp() {
@@ -661,23 +562,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         }
     }
 
-    @objc private func pasteLastTransform() {
-        guard let env = environmentProvider() else { return }
-        Task {
-            guard let entry = (try? env.transformHistoryRepo.fetchRecent(limit: 1))?.first else { return }
-            await pasteFromMenu(text: entry.outputText, clipboardService: env.clipboardService)
-        }
-    }
-
-    @objc private func pasteRecentTransform(_ sender: NSMenuItem) {
-        guard let env = environmentProvider(),
-              let id = sender.representedObject as? UUID else { return }
-        Task {
-            guard let entry = try? env.transformHistoryRepo.fetch(id: id) else { return }
-            await pasteFromMenu(text: entry.outputText, clipboardService: env.clipboardService)
-        }
-    }
-
     @objc private func toggleMeetingRecordingFromMenu() {
         onToggleMeetingRecording()
     }
@@ -694,7 +578,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
             canOpenLiveMeetingPanel: liveMeetingPanelAvailableProvider()
         )
         startDictationMenuItem?.isEnabled = environmentReady && !dictationCaptureActiveProvider()
-        createTransformMenuItem?.isEnabled = environmentReady
         recordMeetingMenuItems.forEach {
             $0.isEnabled = meetingPresentation.recordingEnabled
             $0.title = meetingPresentation.recordingTitle
@@ -707,38 +590,12 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
         guard let env = environmentProvider() else {
             pasteLastMenuItem?.isEnabled = false
             recentDictationsMenuItem?.isHidden = true
-            pasteLastTransformMenuItem?.isEnabled = false
-            recentTransformsMenuItem?.isHidden = true
-            runTransformsMenuItem?.isHidden = true
             return
         }
 
         let dictations = (try? env.dictationRepo.fetchCompleted(limit: 5)) ?? []
         pasteLastMenuItem?.isEnabled = !dictations.isEmpty
         rebuildRecentDictationsSubmenu(with: dictations)
-
-        let transforms = (try? env.transformHistoryRepo.fetchRecent(limit: 5)) ?? []
-        pasteLastTransformMenuItem?.isEnabled = !transforms.isEmpty
-        pasteLastTransformMenuItem?.isHidden = transforms.isEmpty
-        rebuildRecentTransformsSubmenu(with: transforms)
-        rebuildRunTransformsSubmenu()
-    }
-
-    func menuWillOpen(_ menu: NSMenu) {
-        guard menu === statusItem?.menu else { return }
-        let frontmost = didStageFrontmostApplication ? stagedFrontmostApplication : nil
-        clearStagedFrontmostApplication()
-        onPrepareMenuBarTransforms?(frontmost)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        guard menu === statusItem?.menu else { return }
-        clearStagedFrontmostApplication()
-    }
-
-    private func clearStagedFrontmostApplication() {
-        stagedFrontmostApplication = nil
-        didStageFrontmostApplication = false
     }
 
     /// Resign menu-bar focus, wait for the target app to regain focus, then paste.
@@ -770,72 +627,6 @@ final class MenuBarCoordinator: NSObject, NSMenuDelegate {
             submenu.addItem(item)
         }
         recentItem.submenu = submenu
-    }
-
-    private func rebuildRecentTransformsSubmenu(with entries: [TransformHistoryEntry]) {
-        guard let recentItem = recentTransformsMenuItem else { return }
-        recentItem.isHidden = entries.isEmpty
-
-        let submenu = NSMenu()
-        for entry in entries {
-            let item = NSMenuItem(
-                title: MenuPreviewFormatter.transformTitle(outputText: entry.outputText),
-                action: #selector(pasteRecentTransform(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = entry.id
-            submenu.addItem(item)
-        }
-        recentItem.submenu = submenu
-    }
-
-    private func rebuildRunTransformsSubmenu() {
-        guard let runItem = runTransformsMenuItem else { return }
-        let listings = menuBarTransformsProvider?() ?? []
-        runItem.isHidden = false
-
-        let submenu = NSMenu()
-        if listings.isEmpty {
-            let empty = NSMenuItem(
-                title: "No Transforms",
-                action: nil,
-                keyEquivalent: ""
-            )
-            empty.isEnabled = false
-            submenu.addItem(empty)
-        } else {
-            for listing in listings {
-                let title: String
-                if let shortcut = listing.shortcut {
-                    title = "\(listing.name)  \(shortcut.displayString)"
-                } else {
-                    title = listing.name
-                }
-                let item = NSMenuItem(
-                    title: title,
-                    action: #selector(runTransformFromMenu(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = self
-                item.representedObject = listing.id
-                submenu.addItem(item)
-            }
-        }
-        submenu.addItem(NSMenuItem.separator())
-        let manage = NSMenuItem(
-            title: "Manage Transforms…",
-            action: #selector(showTransforms),
-            keyEquivalent: ""
-        )
-        manage.target = self
-        submenu.addItem(manage)
-        runItem.submenu = submenu
-    }
-
-    @objc private func runTransformFromMenu(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? UUID else { return }
-        onRunMenuBarTransform?(id)
     }
 
     /// Apply a chord trigger's visual shortcut to a menu item. Non-chord or

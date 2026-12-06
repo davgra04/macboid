@@ -86,11 +86,7 @@ final class MainWindowStateTests: XCTestCase {
 
     func testPromptsAreManagedInContextRatherThanFromTheSidebar() {
         XCTAssertNil(SidebarItem(rawValue: "Prompts"))
-        var expected: [SidebarItem] = [.vocabulary, .settings]
-        if AppFeatures.transformsEnabled {
-            expected.insert(.transforms, at: 0)
-        }
-        XCTAssertEqual(SidebarItem.configItems, expected)
+        XCTAssertEqual(SidebarItem.configItems, [.vocabulary, .settings])
     }
 
     func testStartNewTranscriptionReturnsToTranscribeAndHidesProgressDetail() {
@@ -112,10 +108,7 @@ final class MainWindowStateTests: XCTestCase {
 
         state.beginCreatingTransform()
 
-        XCTAssertEqual(
-            state.selectedItem,
-            AppFeatures.transformsEnabled ? .transforms : .settings
-        )
+        XCTAssertEqual(state.selectedItem, .settings)
         XCTAssertNil(state.editingTransform)
         XCTAssertTrue(state.isCreatingTransform)
     }

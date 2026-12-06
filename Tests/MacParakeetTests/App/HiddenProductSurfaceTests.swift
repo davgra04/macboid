@@ -34,7 +34,7 @@ final class HiddenProductSurfaceTests: XCTestCase {
     func testHiddenSidebarNavigationFallsBack() {
         let state = MainWindowState()
 
-        state.navigate(to: .transforms)
-        XCTAssertEqual(state.selectedItem, .settings)
+        state.navigate(to: .sharedPages)
+        XCTAssertEqual(state.selectedItem, .dictations)
     }
 }

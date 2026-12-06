@@ -32,12 +32,7 @@ final class MainWindowState {
     }
 
     private static func fallbackItem(for item: SidebarItem) -> SidebarItem {
-        switch item {
-        case .transforms:
-            return .settings
-        default:
-            return .dictations
-        }
+        .dictations
     }
 
     func navigateToSettings(tab: SettingsTab? = nil, anchor: String? = nil) {
@@ -94,7 +89,6 @@ final class MainWindowState {
     func beginCreatingTransform() {
         editingTransform = nil
         isCreatingTransform = true
-        selectedItem = .transforms
     }
 
     func consumeRequestedSettingsTab() {

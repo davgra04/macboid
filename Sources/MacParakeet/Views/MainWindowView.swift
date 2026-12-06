@@ -7,7 +7,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case ask = "Ask"
     case sharedPages = "Shared pages"
     case dictations = "Dictations"
-    case transforms = "Transforms"
     case vocabulary = "Vocabulary"
     case settings = "Settings"
 
@@ -18,7 +17,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .ask: return "text.bubble"
         case .sharedPages: return "link"
         case .dictations: return "clock.arrow.circlepath"
-        case .transforms: return "wand.and.stars"
         case .vocabulary: return "book.fill"
         case .settings: return "gearshape"
         }
@@ -29,7 +27,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .ask: return AppFeatures.isAskWorkspaceAvailable()
         case .sharedPages: return AppFeatures.isShareLinksAvailable()
         case .dictations, .vocabulary, .settings: return true
-        case .transforms: return AppFeatures.transformsEnabled
         }
     }
 
@@ -42,16 +39,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         return items
     }
 
-    /// Configuration and support items. Transforms (ADR-022) is inserted
-    /// here at runtime when `AppFeatures.transformsEnabled == true`.
-    /// Transcript prompts are managed from Library and completed transcripts;
-    /// Live Ask questions are managed from Meetings.
+    /// Configuration and support items.
     static var configItems: [SidebarItem] {
-        var items: [SidebarItem] = [.vocabulary, .settings]
-        if AppFeatures.transformsEnabled {
-            items.insert(.transforms, at: 0)
-        }
-        return items
+        [.vocabulary, .settings]
     }
 }
 
@@ -126,69 +116,6 @@ struct MainWindowView: View {
                     case .sharedPages:
                         if let sharing = shareManagementViewModel {
                             SharedSharesView(model: sharing) { state.selectedItem = .dictations }
-                        }
-                    case .transforms:
-                        TransformsView(
-                            viewModel: transformsViewModel,
-                            reservedHotkeys: transformReservedHotkeys,
-                            llmConfiguredAction: { state.navigateToSettings(tab: .ai) },
-                            onEdit: { state.editingTransform = $0 },
-                            onCreate: { state.isCreatingTransform = true },
-                            onBindingsChanged: {
-                                NotificationCenter.default.post(name: .transformsBindingsChanged, object: nil)
-                            }
-                        )
-                        .sheet(isPresented: $state.isCreatingTransform) {
-                            TransformEditorSheetHost(
-                                mode: .create,
-                                existingPrompts: transformsViewModel.allPrompts,
-                                reservedHotkeys: transformReservedHotkeys,
-                                onShortcutRecordingStateChanged: onHotkeyRecordingStateChanged,
-                                onSave: { prompt in
-                                    Task {
-                                        if await transformsViewModel.save(prompt) {
-                                            state.isCreatingTransform = false
-                                            NotificationCenter.default.post(
-                                                name: .transformsBindingsChanged, object: nil)
-                                        }
-                                    }
-                                },
-                                onCancel: { state.isCreatingTransform = false },
-                                onReset: nil
-                            )
-                        }
-                        .sheet(item: $state.editingTransform) { transform in
-                            TransformEditorSheetHost(
-                                mode: .edit(transform),
-                                existingPrompts: transformsViewModel.allPrompts,
-                                reservedHotkeys: transformReservedHotkeys,
-                                onShortcutRecordingStateChanged: onHotkeyRecordingStateChanged,
-                                onSave: { prompt in
-                                    Task {
-                                        if await transformsViewModel.save(prompt) {
-                                            state.editingTransform = nil
-                                            NotificationCenter.default.post(
-                                                name: .transformsBindingsChanged, object: nil)
-                                        }
-                                    }
-                                },
-                                onCancel: { state.editingTransform = nil },
-                                onReset: transform.isBuiltIn
-                                    ? {
-                                        Task {
-                                            if await transformsViewModel.resetBuiltIn(
-                                                transform,
-                                                reservedHotkeys: transformReservedHotkeys
-                                            ) {
-                                                state.editingTransform = nil
-                                                NotificationCenter.default.post(
-                                                    name: .transformsBindingsChanged, object: nil)
-                                            } else {
-                                                state.editingTransform = nil
-                                            }
-                                        }
-                                    } : nil
-                            )
                         }
                     case .vocabulary:
                         VocabularyView(
@@ -286,42 +213,6 @@ struct MainWindowView: View {
         transcriptionViewModel.isTranscribing || transcriptionViewModel.isBatchActive
     }
 
-    private var transformReservedHotkeys: [TransformShortcutReservedHotkey] {
-        var reserved: [TransformShortcutReservedHotkey] = [
-            TransformShortcutReservedHotkey(
-                name: "hands-free dictation",
-                trigger: settingsViewModel.hotkeyTrigger,
-                conflictMode: .bareModifierDictation
-            ),
-            TransformShortcutReservedHotkey(
-                name: "push to talk",
-                trigger: settingsViewModel.pushToTalkHotkeyTrigger,
-                conflictMode: .bareModifierDictation
-            ),
-            TransformShortcutReservedHotkey(
-                name: "additional hands-free shortcut", trigger: settingsViewModel.alternateHandsFreeHotkeyTrigger,
-                conflictMode: .bareModifierDictation),
-            TransformShortcutReservedHotkey(
-                name: "additional push-to-talk shortcut", trigger: settingsViewModel.alternatePushToTalkHotkeyTrigger,
-                conflictMode: .bareModifierDictation),
-            TransformShortcutReservedHotkey(
-                name: "file transcription", trigger: settingsViewModel.fileTranscriptionHotkeyTrigger),
-            TransformShortcutReservedHotkey(
-                name: "video URL transcription", trigger: settingsViewModel.youtubeTranscriptionHotkeyTrigger),
-            TransformShortcutReservedHotkey(
-                name: "AI-polished dictation",
-                trigger: settingsViewModel.dictationAIPolishHotkeyTrigger,
-                conflictMode: .bareModifierDictation
-            ),
-        ]
-        if AppFeatures.meetingRecordingEnabled {
-            reserved.append(
-                TransformShortcutReservedHotkey(
-                    name: "meeting recording", trigger: settingsViewModel.meetingHotkeyTrigger))
-        }
-        return reserved.filter { !$0.trigger.isDisabled }
-    }
-
     private var globalTranscriptionBottomBar: some View {
         HStack(spacing: DesignSystem.Spacing.md) {
             SpinnerRingView(size: 18, revolutionDuration: 2.0, tintColor: DesignSystem.Colors.accent)
@@ -416,47 +307,6 @@ struct MainWindowView: View {
         .overlay(alignment: .top) {
             Divider()
         }
-    }
-}
-
-private struct TransformEditorSheetHost: View {
-    @State private var editorViewModel: TransformEditorViewModel
-
-    let existingPrompts: [Prompt]
-    let reservedHotkeys: [TransformShortcutReservedHotkey]
-    let onShortcutRecordingStateChanged: (Bool) -> Void
-    let onSave: (Prompt) -> Void
-    let onCancel: () -> Void
-    let onReset: (() -> Void)?
-
-    init(
-        mode: TransformEditorViewModel.Mode,
-        existingPrompts: [Prompt],
-        reservedHotkeys: [TransformShortcutReservedHotkey],
-        onShortcutRecordingStateChanged: @escaping (Bool) -> Void,
-        onSave: @escaping (Prompt) -> Void,
-        onCancel: @escaping () -> Void,
-        onReset: (() -> Void)?
-    ) {
-        _editorViewModel = State(initialValue: TransformEditorViewModel(mode: mode))
-        self.existingPrompts = existingPrompts
-        self.reservedHotkeys = reservedHotkeys
-        self.onShortcutRecordingStateChanged = onShortcutRecordingStateChanged
-        self.onSave = onSave
-        self.onCancel = onCancel
-        self.onReset = onReset
-    }
-
-    var body: some View {
-        TransformEditorSheet(
-            viewModel: editorViewModel,
-            existingPrompts: existingPrompts,
-            reservedHotkeys: reservedHotkeys,
-            onShortcutRecordingStateChanged: onShortcutRecordingStateChanged,
-            onSave: onSave,
-            onCancel: onCancel,
-            onReset: onReset
-        )
     }
 }
 
